@@ -75,18 +75,21 @@ SCENES.s4={title:sceneText.s018,base:43,dur:32.6,noPush:1,boss:[6.8,-11],face:[[
  caps:[[0,99,['']]]};
 
 // 分身：本體拉東北；例子＝分身在西、南（與回放相同）。
-SCENES.s6={title:sceneText.s025,base:93,dur:14,boss:[[0,0,-1],[2.6,10,-12]],face:[[0,'MT'],[3.6,-50],[10,'MT']],
- actors:(()=>{const c=G(0,.4),m=G(4.6,-5.2),o={};for(const r of ['H1','H2','D1','D2','D3','D4'])o[r]=[[0,...c[r]],[8,...c[r]],[9.5,...m[r]]];
-  o.MT=[[0,1.4,-3],[2.6,11.3,-13.6],[3.6,11.3,-13.6],[6.6,0,8],[7.6,0,8],[10.6,9.4,2.6]];
-  o.ST=[[0,-2,-.3],[1.6,-2,-.3],[4.6,-8,0],[7.6,-8,0],[10.6,-2.4,-9.6]];return o;})(),
- adds:[{n:'c1',p:[-19.3,0],t0:1,t1:8.4,col:'#0f766e',r:14,label:sceneText.s026,ring:'#fef08a'},{n:'c2',p:[.8,18.5],t0:1,t1:8.4,col:'#0f766e',r:14,label:sceneText.s027,ring:'#fef08a'}],
- shapes:[{k:'donut',x:0,y:0,r1:12,r2:20,t0:4,hit:6.8,col:'167,139,250',label:sceneText.s028,lx:-150,ly:-190,ls:14},
-  {k:'circle',at:'boss',r:8.4,t0:3.8,hit:6.9,label:sceneText.s029,ly:62},
-  {k:'cone',x:-19.3,y:0,dir:0,w:46,r:21,t0:4.6,hit:6.6,label:sceneText.s030,lx:60,ly:-34,ls:14},
-  {k:'cone',x:.8,y:18.5,dir:-90,w:46,r:21,t0:4.6,hit:6.6,label:sceneText.s031,lx:66,ly:-70,ls:14},
-  {k:'text',at:[0,.4],text:sceneText.s032,dy:-56,size:20,col:'#fff',t0:7.5,t1:8.8},
-  ...['H2','D1','D4'].map(r=>({k:'circle',x:at(r,0,.4)[0],y:at(r,0,.4)[1],r:3,t0:7.9,hit:9.6})),
-  {k:'circle',x:-8,y:0,r:8,t0:9.2,hit:11.2,t1:13.5,label:sceneText.s033,ly:0},{k:'circle',x:0,y:8,r:8,t0:9.2,hit:11.2,t1:13.5,label:sceneText.s034,ly:20}],
+SCENES.s6={title:sceneText.s025,base:90,dur:17,noPush:1,boss:[[0,0,-1],[1.5,0,-1],[4.2,10,-12]],face:[[0,'MT'],[6.6,-50],[13,'MT']],
+ actors:(()=>{const o={};for(const r of ['H1','H2','D1','D2','D3','D4']){const h=S3H[r],L=Math.hypot(...h)||1,a=[h[0],h[1]+5],b=r==='D2'?[0,13]:[a[0]+h[0]/L*5.4,a[1]+h[1]/L*5.4],c=[h[0],h[1]+.4],m=[h[0]+4.6,h[1]-4.8];
+   o[r]=[[0,...a],[1.5,...a],[2.9,...b],[3.8,...b],[5.8,...c],[11,...c],[12.5,...m]];}
+  o.MT=[[0,0,-4.6],[1.5,0,-4.6],[4.4,12.4,-15],[6.6,12.4,-15],[9.6,0,8],[10.6,0,8],[13.6,9.4,2.6]];
+  o.ST=[[0,-3,5],[1.5,-3,5],[2.9,-8.4,5],[3.8,-8.4,5],[5.8,-3,.4],[7.6,-8,0],[10.6,-8,0],[13.6,-2.4,-9.6]];return o;})(),
+ adds:[{n:'c1',p:[-19.3,0],t0:4,t1:11.4,col:'#0f766e',r:14,label:sceneText.s026,ring:'#fef08a'},{n:'c2',p:[.8,18.5],t0:4,t1:11.4,col:'#0f766e',r:14,label:sceneText.s027,ring:'#fef08a'}],
+ shapes:[{k:'text',at:[0,5],text:sceneText.s032,dy:-70,size:20,col:'#fff',t0:.9,t1:2.3},
+  ...['H1','D1','D3','D2'].map(r=>({k:'circle',x:S3H[r][0],y:S3H[r][1]+5,r:3,t0:1.3,hit:3.3})),{k:'circle',x:0,y:-4.6,r:3,t0:1.3,hit:3.3},
+  {k:'donut',x:0,y:0,r1:12,r2:20,t0:7,hit:9.8,col:'167,139,250',label:sceneText.s028,lx:-150,ly:-190,ls:14},
+  {k:'circle',at:'boss',r:8.4,t0:6.8,hit:9.9,label:sceneText.s029,ly:62},
+  {k:'cone',x:-19.3,y:0,dir:0,w:46,r:21,t0:7.6,hit:9.6,label:sceneText.s030,lx:60,ly:-34,ls:14},
+  {k:'cone',x:.8,y:18.5,dir:-90,w:46,r:21,t0:7.6,hit:9.6,label:sceneText.s031,lx:66,ly:-70,ls:14},
+  {k:'text',at:[0,.4],text:sceneText.s032,dy:-56,size:20,col:'#fff',t0:10.5,t1:11.8},
+  ...['H2','D1','D4'].map(r=>({k:'circle',x:S3H[r][0],y:S3H[r][1]+.4,r:3,t0:10.9,hit:12.6})),
+  {k:'circle',x:-8,y:0,r:8,t0:12.2,hit:14.2,t1:16.5,label:sceneText.s033,ly:0},{k:'circle',x:0,y:8,r:8,t0:12.2,hit:14.2,t1:16.5,label:sceneText.s034,ly:20}],
  caps:[[0,99,['']]]};
 
 // 柔羽二波 → 中高壓：MT 東 (9,2)、D4 西 (-7,0)，與回放相同。

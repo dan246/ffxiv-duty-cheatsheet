@@ -55,14 +55,6 @@ python3 -m http.server 8765 --bind 127.0.0.1
 
 開啟 `http://127.0.0.1:8765/guide/uwu/`。結束後以 Ctrl-C 關閉伺服器。
 
-完整驗收使用 Node 原生 WebSocket／Chrome DevTools Protocol，不需 npm 安裝。測試會自行啟動與關閉 8765 伺服器、9357 無頭 Chrome；執行前請先關閉手動預覽伺服器。
-
-```sh
-node guide/uwu/tests/source-fidelity.mjs
-node guide/uwu/tests/acceptance.mjs
-```
-
-忠實度測試會讀取本機桌面的原始素材。Chrome 預設位置為 macOS 的 `/Applications/Google Chrome.app/Contents/MacOS/Google Chrome`。驗收截圖寫入任務指定的桌面 `絕神兵攻略素材/pages-preview/`；暫存瀏覽器 profile 位於本目錄 tests 內，結束後移除。
 
 ## 後續階段
 

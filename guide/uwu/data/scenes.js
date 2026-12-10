@@ -57,17 +57,20 @@ SCENES.s3={title:sceneText.s016,base:34,dur:9,noPush:1,boss:[0,-3],face:[[0,'MT'
 // 清層：高壓圈在西邊（中心約 D 標外側），全隊在圈的東緣外集合。
 const S4O={ST:[-.6,-4.6],H1:[-.6,.5],D3:[-.6,5.6],H2:[3.1,-2],D4:[3.1,3.1],MT:[6.8,-4.6],D2:[6.8,.5],D1:[6.8,5.6]};
 const S4I={ST:[-4.2,-2],D4:[-3.8,0],H1:[-5.8,-.6],H2:[-5.6,1.6],D3:[-3.8,2.2],MT:[-1.6,-1.7],D2:[-1.7,.5],D1:[-1.7,2.6]};
-SCENES.s4={title:sceneText.s018,base:43,dur:32.6,noPush:1,boss:[6.8,-11],face:[[0,-90]],counter:[[0,0],[3.4,1],[22.2,2],[28.6,3]],
+SCENES.s4={title:sceneText.s018,base:43,dur:36,noPush:1,boss:[6.8,-11],face:[[0,-90]],counter:[[0,0],[3.4,1],[22.2,2],[28.6,3]],
  actors:(()=>{const o={};for(const r in S4O)o[r]=[[0,...S4O[r]]];
   const dip=(r,t,x,y)=>o[r].push([t-1,...S4O[r]],[t,x,y],[t+.5,x,y],[t+1.5,...S4O[r]]);
   o.ST.push([2,...S4O.ST],[3.4,-5.5,-2.5],[4.2,-5.5,-2.5],[5.4,...S4O.ST]);
   dip('ST',9.4,-5.5,-2.5);dip('D3',11.2,-5.5,3);dip('H1',13,-5.5,.3);dip('H2',14.8,-6,-1);dip('D4',16.6,-6,1.5);
-  o.D1.push([20.6,...S4O.D1],[22.2,-6,3],[22.9,-6,3],[24.3,...S4O.D1]);o.D2.push([27,...S4O.D2],[28.6,-6,-3],[29.3,-6,-3],[30.7,...S4O.D2]);return o;})(),
+  o.D1.push([20.6,...S4O.D1],[22.2,-6,3],[22.9,-6,3],[24.3,...S4O.D1]);o.D2.push([27,...S4O.D2],[28.6,-6,-3],[29.3,-6,-3],[30.7,...S4O.D2]);
+  const S4F={ST:[-.6,-9.6],H1:[3.1,.5],D3:[-1.5,11],H2:[3.1,-7.5],D4:[3.5,8.8],MT:[11.5,-6],D2:[12,.5],D1:[11,8.5]};for(const r in S4F)o[r].push([31.6,...S4O[r]],[33,...S4F[r]]);return o;})(),
  stacks:{ST:[[0,2],[3.4,0],[7.6,1],[9.4,0],[19.4,1]],D3:[[7.6,1],[11.2,0],[19.4,1]],H1:[[7.6,1],[13,0],[19.4,1]],H2:[[7.6,1],[14.8,0],[19.4,1]],D4:[[7.6,1],[16.6,0],[19.4,1]],
   MT:[[7.6,1],[19.4,2]],D1:[[7.6,1],[19.4,2],[22.2,0]],D2:[[7.6,1],[19.4,2],[28.6,0]]},
  shapes:[{...DOME,t0:0,t1:99},flash(3.4,sceneText.s019),
   {k:'circle',x:3.1,y:.5,r:7.5,t0:6.6,hit:7.6,label:sceneText.s020,ly:-70},
   {k:'circle',x:3.1,y:.5,r:7.5,t0:18.4,hit:19.4,label:sceneText.s021,ly:-70},
+  {k:'text',at:[3.1,.5],cry:1,text:sceneText.s017,dy:-96,size:20,col:'#fff',t0:31,t1:32.4},
+  ...['ST','D3','MT','D1','D2'].map(r=>({k:'circle',x:S4O[r][0],y:S4O[r][1],r:3,t0:31.4,hit:33.4})),
   flash(22.2,sceneText.s022),flash(28.6,sceneText.s023),
   {k:'text',at:'MT',text:sceneText.s024,dx:44,dy:2,size:14,col:'#fca5a5',t0:19.8,t1:99},
   {k:'text',at:[-2,9.5],text:sceneText.s050,size:17,col:'#fde047',t0:23.2,t1:27.6},
@@ -103,7 +106,7 @@ SCENES.s7={title:sceneText.s035,base:108,dur:24,boss:[[0,0,-3],[16.9,0,-3],[18.6
  shapes:[{k:'tether',a:'k1',b:'D2',col:'#c084fc',t0:1,t1:9.5},{k:'tether',a:'k2',b:'D4',col:'#c084fc',t0:1,t1:9.5},{k:'tether',a:'k3',b:'D3',col:'#c084fc',t0:1,t1:9.5},{k:'tether',a:'k4',b:'D1',col:'#c084fc',t0:1,t1:9.5},
   {k:'donut',x:0,y:0,r1:12,r2:20,t0:12.2,hit:14.6,col:'167,139,250',label:sceneText.s039,lx:-150,ly:-190,ls:14},
   {k:'cone',at:'boss',dir:-90,w:90,r:14,t0:10.8,hit:13.3,label:sceneText.s040,ly:-110,ls:14},
-  {k:'cone',at:'boss',to:'MT',w:60,r:11,t0:16.6,hit:16.8,t1:17.6},
+  {k:'cone',at:'boss',to:'MT',w:60,r:11,t0:16.6,hit:16.8,t1:17.6,label:sceneText.s013,lx:60,ly:40,ls:14},
   {k:'mark',on:'H1',t0:10.6,t1:12.6},{k:'mark',on:'D2',t0:10.6,t1:12.6},
   {k:'tether',a:'cE',b:'H1',t0:10.6,t1:12.6},{k:'tether',a:'cW',b:'D2',t0:10.6,t1:12.6},
   {k:'tether',a:'cE',b:'MT',t0:12.6,t1:16.7},{k:'tether',a:'cW',b:'D4',t0:12.6,t1:16.7},

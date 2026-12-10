@@ -104,7 +104,7 @@ export const guideMarkdown = `# 塔塔露也能過的絕神兵攻略
 - 平常全隊站在一起。
 - 風神 **叫一聲** 的瞬間，落點就決定在大家腳下。
 - 聽到叫聲，所有人立刻離開原地（往外走幾步），炸完再回來集合。
-- 叫聲可以聽[影片 2:20](https://youtu.be/Sb6NfNCUWtM?t=140) 這一段。
+- 叫聲長這樣（剪自[影片 2:20](https://youtu.be/Sb6NfNCUWtM?t=140)）：[風神叫聲](assets/garuda-cry.mp3)
 
 出現時間：整場會出現很多次｜[原版影片 2:20](https://youtu.be/Sb6NfNCUWtM?t=140)
 

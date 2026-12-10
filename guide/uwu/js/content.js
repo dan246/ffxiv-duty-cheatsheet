@@ -4,6 +4,7 @@ export const escapeHTML=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 function inline(text){
  let s=escapeHTML(text);
  s=s.replace(/!\[([^\]]*)\]\(([^)]+)\)/g,(_,alt,src)=>`<img src="${src}" alt="${alt}" class="${src.startsWith('assets/')?'status-icon':'diagram'}" loading="lazy">`);
+ s=s.replace(/\[([^\]]+)\]\((assets\/[^)]+\.mp3)\)/g,'<audio class="cue" controls preload="none" src="$2" aria-label="$1"></audio>');
  s=s.replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g,'<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
  s=s.replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>');
  if(!s.includes('href=')&&!s.includes('<img'))s=s.replace(/https?:\/\/[^\s<]+/g,'<a href="$&" target="_blank" rel="noopener noreferrer">$&</a>');

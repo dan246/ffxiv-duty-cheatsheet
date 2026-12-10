@@ -706,3 +706,5 @@ footer {
   color:#ecc9e4;
   font-variant-numeric:tabular-nums;
 }
+
+audio.cue{display:block;width:100%;max-width:360px;margin-top:8px}

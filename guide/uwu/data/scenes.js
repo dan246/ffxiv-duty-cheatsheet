@@ -93,9 +93,9 @@ SCENES.s6={title:sceneText.s025,base:90,dur:17,noPush:1,boss:[[0,0,-1],[1.5,0,-1
  caps:[[0,99,['']]]};
 
 // 柔羽二波 → 中高壓：MT 東 (9,2)、D4 西 (-7,0)，與回放相同。
-SCENES.s7={title:sceneText.s035,base:108,dur:20,boss:[[0,0,-3],[16.9,0,-3],[18.6,5.5,-.6]],face:[[0,'MT']],counter:[[0,3],[16.7,4]],awake:16.7,
- actors:(()=>{const c=G(-.2,1.6),o={};for(const r of ['ST','H1','H2','D1','D2','D3','D4'])o[r]=c[r];
-  o.MT=[[0,0,-5.4],[11,0,-5.4],[13,9,2]];o.D4=[[0,...c.D4],[11.6,...c.D4],[13.6,-7.2,0]];return o;})(),
+SCENES.s7={title:sceneText.s035,base:108,dur:24,boss:[[0,0,-3],[16.9,0,-3],[18.6,5.5,-.6]],face:[[0,'MT']],counter:[[0,3],[16.7,4]],awake:16.7,
+ actors:(()=>{const c=G(-.2,1.6),o={};for(const r of ['ST','H1','H2','D1','D2','D3','D4']){const dx=c[r][0]+.2,dy=c[r][1]-1.6,L=Math.hypot(dx,dy)||1,b=r==='D2'?[-.2,8.6]:r==='H1'?[1.5,-5.5]:[c[r][0]+dx/L*5,c[r][1]+dy/L*5];o[r]=[[0,...c[r]],[20.5,...c[r]],[21.9,...b]];}
+  o.MT=[[0,0,-5.4],[11,0,-5.4],[13,9,2],[20.5,9,2],[21.9,10.5,-4.5]];o.D4=[[0,...c.D4],[11.6,...c.D4],[13.6,-7.2,0],[20.5,-7.2,0],[21.9,-5,6]];return o;})(),
  adds:[{n:'k1',p:[[1,11,-10],[8,1.3,-.2]],t0:1,t1:9.5,col:'#a855f7',r:8,tag:sceneText.s036},{n:'k2',p:[[1,11,11],[8,2.6,4.4]],t0:1,t1:9.5,col:'#a855f7',r:8},
   {n:'k3',p:[[1,-9,13],[8,-2.8,5]],t0:1,t1:9.5,col:'#a855f7',r:8},{n:'k4',p:[[1,-11,-11],[8,-1.4,-.4]],t0:1,t1:9.5,col:'#a855f7',r:8},
   {n:'cE',p:[15,0],t0:10,t1:17.6,col:'#0f766e',r:14,label:sceneText.s037,ring:'#fef08a'},{n:'cW',p:[-15,0],t0:10,t1:17.6,col:'#0f766e',r:14,label:sceneText.s038,ring:'#fef08a'}],
@@ -108,6 +108,8 @@ SCENES.s7={title:sceneText.s035,base:108,dur:20,boss:[[0,0,-3],[16.9,0,-3],[18.6
   {k:'tether',a:'cE',b:'H1',t0:10.6,t1:12.6},{k:'tether',a:'cW',b:'D2',t0:10.6,t1:12.6},
   {k:'tether',a:'cE',b:'MT',t0:12.6,t1:16.7},{k:'tether',a:'cW',b:'D4',t0:12.6,t1:16.7},
   {k:'circle',at:'MT',r:3,t0:14.8,hit:16.7,label:sceneText.s041,ly:-52,ls:14},{k:'circle',at:'D4',r:3,t0:14.8,hit:16.7,label:sceneText.s042,ly:-52,ls:14},
+  {k:'text',at:[-.2,1.6],cry:1,text:sceneText.s017,dy:-64,size:20,col:'#fff',t0:19.9,t1:21.3},
+  ...['H1','D1','D3','D2'].map(r=>({k:'circle',x:at(r,-.2,1.6)[0],y:at(r,-.2,1.6)[1],r:3,t0:20.3,hit:22.3})),{k:'circle',x:9,y:2,r:3,t0:20.3,hit:22.3},{k:'circle',x:-7.2,y:0,r:3,t0:20.3,hit:22.3},
   flash(16.9,sceneText.s043)],
  caps:[[0,99,['']]]};
 

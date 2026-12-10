@@ -45,10 +45,12 @@ SCENES.s2={title:sceneText.s009,base:18,dur:26,boss:[0,-3],face:[[0,'MT']],
  caps:[[0,99,['']]]};
 
 // 飛翎雨：集合 → 叫聲 → 各自往外離開原地 → 回來集合。
-SCENES.s3={title:sceneText.s016,base:34,dur:9,boss:[0,-3],face:[[0,'MT']],
- actors:(()=>{const a=G(0,2),o={};for(const r in a){const dx=a[r][0],dy=a[r][1]-2.6,L=Math.hypot(dx,dy)||1;const b=r==='D2'?[0,8.6]:[a[r][0]+dx/L*5.4,a[r][1]+dy/L*5.4];o[r]=[[0,...a[r]],[3.1,...a[r]],[4.5,...b],[6.2,...b],[7.8,...a[r]]];}
-  o.MT=[[0,0,-5.4],[3.1,0,-5.4],[4.5,-4.6,-7.2],[6.2,-4.6,-7.2],[7.8,0,-5.4]];return o;})(),
- shapes:[...['H1','D1','D3','D2'].map(r=>({k:'circle',x:at(r,0,2)[0],y:at(r,0,2)[1],r:3,t0:2.9,hit:4.9})),{k:'circle',x:0,y:-5.4,r:3,t0:2.9,hit:4.9},
+// 飛翎雨：回放裡 MT 以外七人疊在中央同一點；畫成一顆貼一顆的蜂巢。
+const S3H={D2:[0,0],ST:[-3,0],H1:[3,0],D3:[-1.5,-2.6],D4:[1.5,-2.6],D1:[-1.5,2.6],H2:[1.5,2.6]};
+SCENES.s3={title:sceneText.s016,base:34,dur:9,noPush:1,boss:[0,-3],face:[[0,'MT']],
+ actors:(()=>{const a={},o={};for(const r in S3H)a[r]=[S3H[r][0],S3H[r][1]+3.5];for(const r in a){const dx=S3H[r][0],dy=S3H[r][1],L=Math.hypot(dx,dy)||1;const b=r==='D2'?[0,12.5]:[a[r][0]+dx/L*5.4,a[r][1]+dy/L*5.4];o[r]=[[0,...a[r]],[3.1,...a[r]],[4.5,...b],[6.2,...b],[7.8,...a[r]]];}
+  o.MT=[[0,0,-6.8],[3.1,0,-6.8],[4.5,-4.6,-8.6],[6.2,-4.6,-8.6],[7.8,0,-6.8]];return o;})(),
+ shapes:[...['H1','D1','D3','D2'].map(r=>({k:'circle',x:S3H[r][0],y:S3H[r][1]+3.5,r:3,t0:2.9,hit:4.9})),{k:'circle',x:0,y:-6.8,r:3,t0:2.9,hit:4.9},
   {k:'text',at:[0,-3],text:sceneText.s017,dy:-44,size:20,col:'#fff',t0:2.5,t1:3.9}],
  caps:[[0,99,['']]]};
 

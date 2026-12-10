@@ -28,6 +28,7 @@ function arena(){
 // Only the labels move; the small anchor and leader retain the original actor position.
 function actorLayout(sc,t){
  const nodes=Object.keys(sc.actors).filter(n=>!(sc.hide&&sc.hide[n]&&t>=sc.hide[n])).map(n=>{const [x,y]=P(...tr(sc.actors[n],t));const v=sc.stacks?.[n]?step(sc.stacks[n],t):0;return {n,x,y,px:x,py:y,v,top:R+(v?22:0)+(n===selected?22:0)};});
+ if(sc.noPush)return nodes;
  const boss=sc.boss&&(sc.bossT1==null||t<=sc.bossT1)?P(...tr(sc.boss,t)):null;
  for(let k=0;k<200;k++){
   let changed=false;

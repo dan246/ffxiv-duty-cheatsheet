@@ -19,6 +19,8 @@ function ent(sc,name,t){ if(sc.actors[name])return tr(sc.actors[name],t); if(nam
 function pos(sc,v,t){return typeof v==='string'?ent(sc,v,t):v;}
 function arrow(x1,y1,x2,y2,col,w=3){const a=Math.atan2(y2-y1,x2-x1),L=11;g.strokeStyle=col;g.fillStyle=col;g.lineWidth=w;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2-Math.cos(a)*6,y2-Math.sin(a)*6);g.stroke();g.beginPath();g.moveTo(x2,y2);g.lineTo(x2-L*Math.cos(a-.45),y2-L*Math.sin(a-.45));g.lineTo(x2-L*Math.cos(a+.45),y2-L*Math.sin(a+.45));g.fill();}
 function txt(s,x,y,size,col,align='center',bold=true,stroke){g.font=(bold?'bold ':'')+size+'px '+FONT;g.textAlign=align;g.textBaseline='middle';if(stroke){g.lineWidth=4;g.strokeStyle=stroke;g.strokeText(s,x,y);}g.fillStyle=col;g.fillText(s,x,y);}
+// 場地縮小（泰坦）：sc.arenaR=[[t,半徑],...]，外圈塗黑表示已經崩落。
+function ring(sc,t){if(!sc.arenaR)return;const r=step(sc.arenaR,t);if(!r||r>=20)return;g.save();g.beginPath();g.arc(CX,CY,20*S,0,Math.PI*2);g.closePath();g.moveTo(CX+r*S,CY);g.arc(CX,CY,r*S,0,Math.PI*2,true);g.closePath();g.fillStyle='rgba(6,9,14,.8)';g.fill('evenodd');g.beginPath();g.arc(CX,CY,r*S,0,7);g.strokeStyle='#f87171';g.lineWidth=2;g.setLineDash([6,4]);g.stroke();g.restore();}
 function arena(){
  g.fillStyle='#101923';g.fillRect(0,0,W,H);
  g.beginPath();g.arc(CX,CY,20*S,0,7);g.fillStyle='#202e37';g.fill();g.lineWidth=2;g.strokeStyle='#81929c';g.stroke();
@@ -28,7 +30,7 @@ function arena(){
 }
 // Only the labels move; the small anchor and leader retain the original actor position.
 function actorLayout(sc,t){
- const nodes=Object.keys(sc.actors).filter(n=>!(sc.hide&&sc.hide[n]&&t>=sc.hide[n])).map(n=>{const [x,y]=P(...tr(sc.actors[n],t));const v=sc.stacks?.[n]?step(sc.stacks[n],t):0;return {n,x,y,px:x,py:y,v,top:R+(v?22:0)+(n===selected?22:0)};});
+ const nodes=Object.keys(sc.actors).filter(n=>!(sc.hide&&sc.hide[n]&&t>=sc.hide[n])&&!(sc.gone?.[n]||[]).some(([a,b])=>t>=a&&t<b)).map(n=>{const [x,y]=P(...tr(sc.actors[n],t));const v=sc.stacks?.[n]?step(sc.stacks[n],t):0;return {n,x,y,px:x,py:y,v,top:R+(v?22:0)+(n===selected?22:0)};});
  if(sc.noPush)return nodes;
  const boss=bossVis(sc,t)?P(...tr(sc.boss,t)):null;
  for(let k=0;k<200;k++){
@@ -101,7 +103,7 @@ function shape(sc,s,t){ if(t<s.t0||t>(s.t1??s.hit+.6))return; const hitting=s.hi
   else if(s.k==='dome'){g.setLineDash([]);g.fillStyle='rgba(56,189,248,.12)';g.strokeStyle='#7dd3fc';g.lineWidth=3;g.beginPath();g.arc(px,py,s.r*S,0,7);g.fill();g.stroke();txt('高壓圈',px,py-s.r*S-11,14,'#bae6fd',undefined,true,'#0b1220');}
   g.restore(); if(s.label){arenaLabel(sc,t,s.label,px+(s.lx||0),py+(s.ly||0),s.ls||15,hitting?'#fff':'#fde68a');}}
 function token(px,py,r,col,label,size,ring){g.beginPath();g.arc(px,py,r,0,7);g.fillStyle=col;g.fill();g.lineWidth=2;g.strokeStyle=ring||'#fff';g.stroke();txt(label,px,py+1,size,'#fff');}
-function draw(sc,t,arrows){ g.save();g.translate(0,-98);arena();
+function draw(sc,t,arrows){ g.save();g.translate(0,-98);arena();ring(sc,t);
   for(const s of sc.shapes||[]) if(s.k&&s.k!=='tether'&&s.k!=='mark'&&s.k!=='text') shape(sc,s,t);
   for(const s of sc.shapes||[]) if(s.k==='tether'&&t>=s.t0&&t<=s.t1){const [a,b]=[pos(sc,s.a,t),pos(sc,s.b,t)],[x1,y1]=P(...a),[x2,y2]=P(...b);g.strokeStyle=s.col||'#4ade80';g.lineWidth=3;g.setLineDash([7,5]);g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();g.setLineDash([]);}
   for(const a of sc.adds||[]) if(t>=a.t0&&t<=a.t1){const [x,y]=tr(a.p,t),[px,py]=P(x,y);if(a.glow){g.strokeStyle=a.glow;g.lineWidth=3;g.beginPath();g.arc(px,py,(a.r||9)+5,0,7);g.stroke();}token(px,py,a.r||9,a.col,a.label||'',a.fs||11,a.ring);if(a.tag){g.font='bold 12px '+FONT;const tw=g.measureText(a.tag).width/2+6;txt(a.tag,Math.max(tw,Math.min(W-tw,px)),py-(a.r||9)-(a.glow?14:9),12,'#e2e8f0','center',true,'#0b1220');}}

@@ -32,3 +32,56 @@ RTI.boss=f.bossPath.filter((p,i,a)=>i===0||p[1]!==a[i-1][1]||p[2]!==a[i-1][2]||(
 fs.writeFileSync(new URL('../data/replay-ifrit.js',here),'// 由 js/build-replay.mjs 從回放產生，請勿手改。\nexport const RTI='+JSON.stringify(RTI)+';\n');
 console.log('replay-ifrit.js',Object.keys(RTI).join(' '));
 
+
+// ---------- 泰坦 ----------
+// 來源：同一隊後來的紀錄（2026-12-13 第 15 場，自殺三連桶打法，泰坦有打過）。原始檔 sim/uwu-reference-titan2.json 不在版控裡，沒有就略過。
+const tp=new URL('../../../sim/uwu-reference-titan2.json',here);
+if(fs.existsSync(tp)){
+ const T=JSON.parse(fs.readFileSync(tp,'utf8'));
+ // 石牢裡的人沒有取樣：補上石牢本身的座標（回放的石牢 NPC 位置），從被關到解除都在那一點。
+ const paths={};for(const r of ROLES){let p=T.paths[r].slice();for(const g of T.gaols.filter(g=>g.role===r))p=[...p.filter(q=>q[0]<g.bind||q[0]>g.release),[g.bind,g.x,g.y],[g.release,g.x,g.y]].sort((a,b)=>a[0]-b[0]);paths[r]=p;}
+ const deg=a=>Math.round(((a*180/Math.PI)%360+360)%360);
+ // 地裂的每一條線（同一發裡方向重複的只留一條）：[讀條開始, 命中, 起點 x, y, 方向（度；0＝東、90＝南）, 技能]
+ const LINES=T.eventCasts.filter(c=>[11119,11120,11121,11298].includes(c.ability)).map(c=>[r2(c.t0??c.t),r2(c.t),r1(c.x),r1(c.y),deg(c.angle),c.ability]).filter((l,i,a)=>a.findIndex(m=>Math.abs(m[1]-l[1])<.2&&m[4]===l[4])===i);
+ // 死刑：[命中, x, y, 方向, 技能（11106 碎岩／11107 山崩）]
+ const BUSTER=T.eventCasts.filter(c=>c.ability===11106||c.ability===11107).map(c=>[r2(c.t),r1(c.x),r1(c.y),deg(c.angle),c.ability]);
+ // 炸彈：[落地, 爆炸, x, y]
+ const land=T.eventCasts.filter(c=>c.ability===11113),boom=T.eventCasts.filter(c=>c.ability===11114);
+ const BOMBS=land.map(c=>{const e=boom.find(b=>Math.abs(b.x-c.x)<.1&&Math.abs(b.y-c.y)<.1&&b.t>c.t);return [r2(c.t),r2(e.t),r1(c.x),r1(c.y)];});
+ // 這個打法裡倒地的時段（死亡紀錄 → 復活後第一筆取樣），以及復活後 5 秒的無敵。
+ const DEAD={D1:[317.245,343.8],D2:[317.245,343.4],D3:[317.514,343.4],ST:[331.096,362.42]};
+ const alive=(r,t)=>!(DEAD[r]&&t>=DEAD[r][0]&&t<DEAD[r][1]);
+ const safeNow=(r,t)=>(DEAD[r]&&t>=DEAD[r][1]&&t<DEAD[r][1]+5)||T.gaols.some(g=>g.role===r&&t>=g.bind-.05&&t<=g.release)||(r==='H1'&&t>=381.9&&t<=389.9);
+ const gapAt=(p,t)=>{for(let i=1;i<p.length;i++)if(t<=p[i][0])return p[i][0]-p[i-1][0];return 99;};
+ const near=(p,t)=>p.some(q=>Math.abs(q[0]-t)<=.35);
+ // 大地之重：回放沒有落點座標（施放者是看不見的輔助物件）。只知道每一發幾個圈、讀條與命中時間。
+ // 落點一定在讀條開始那一刻某幾個人的腳下：從當時活著的人裡挑出「圈數」個位置，條件是命中時沒死的人都不在圈裡、死在這一發的人在圈裡；有多組就取離倖存者最遠的一組。
+ const dying=(r,t)=>T.deaths.some(x=>x.role===r&&x.ability===11109&&x.time>t&&x.time<t+3.5);
+ const WOTL=[...new Set(T.eventCasts.filter(c=>c.ability===11109).map(c=>r2(c.t0)+'|'+r2(c.t)))].map(w=>{const [t0,t]=w.split('|').map(Number);
+  const n=T.eventCasts.filter(c=>c.ability===11109&&Math.abs(c.t-t)<.2).length,liv=ROLES.filter(r=>alive(r,t0));
+  const cand=liv.map(r=>at(paths[r],t0)),surv=liv.filter(r=>!dying(r,t)&&gapAt(paths[r],t)<4).map(r=>at(paths[r],t)),die=liv.filter(r=>dying(r,t)).map(r=>at(paths[r],t));
+  let best=null;const rec=(i,pick)=>{if(pick.length===n){const m=Math.min(...surv.map(p=>Math.min(...pick.map(c=>Math.hypot(c[0]-p[0],c[1]-p[1])))),99),ok=die.every(p=>pick.some(c=>Math.hypot(c[0]-p[0],c[1]-p[1])<6));const all=liv.filter(r=>!dying(r,t)).map(r=>at(paths[r],t)),mAll=Math.min(...all.map(p=>Math.min(...pick.map(c=>Math.hypot(c[0]-p[0],c[1]-p[1])))),99);const sc=(ok?1000:0)+(m>=6.3?500:0)+Math.min(mAll,12)+m*.01;if(!best||sc>best.sc)best={sc,m,pick:pick.slice()};return;}for(let k=i;k<cand.length;k++)rec(k+1,[...pick,cand[k]]);};rec(0,[]);
+  console.log('wotl',t,'圈',n,'倖存者最近',best.m.toFixed(1));
+  return [t0,t,best.pick.map(c=>[r1(c[0]),r1(c[1])])];});
+ // 取樣空檔：兩筆取樣之間用直線連，有時會把人連進山崩線／圈裡（實際上沒被打到）。命中那一刻前後 0.35 秒內沒有取樣的人，
+ // 補一個「離內插位置最近的範圍外」的點，並記在 FIXES（這些點不是回放）。
+ // 前後有取樣的，差 1 公尺以內當成時間誤差一樣補點；差更多的列在 REAL，不動。
+ const arenaR=t=>t<330.73?20:t<384.98?16:12;
+ const hits=[];
+ for(const [t0,t,x,y,dir] of LINES){const a=dir*Math.PI/180;hits.push({t,name:'地裂',f:p=>{const dx=p[0]-x,dy=p[1]-y;return dx*Math.cos(a)+dy*Math.sin(a)>=0&&Math.abs(-dx*Math.sin(a)+dy*Math.cos(a))<3.4;}});}
+ for(const [t0,t,pts] of WOTL)for(const c of pts)hits.push({t,name:'大地之重',f:p=>Math.hypot(p[0]-c[0],p[1]-c[1])<6.3});
+ for(const [l,e,x,y] of BOMBS){hits.push({t:l,name:'炸彈落地',f:p=>Math.hypot(p[0]-x,p[1]-y)<4.6});hits.push({t:e,name:'炸彈爆炸',f:p=>Math.hypot(p[0]-x,p[1]-y)<6.6});}
+ const FIXES=[],REAL=[];
+ for(const t of [...new Set(hits.map(h=>h.t))].sort((a,b)=>a-b)){const hs=hits.filter(h=>Math.abs(h.t-t)<.3),bad=p=>hs.some(h=>h.f(p))||Math.hypot(p[0],p[1])>arenaR(t)-.6;
+  for(const r of ROLES){if(!alive(r,t)||safeNow(r,t)||dying(r,t))continue;const p=at(paths[r],t);if(!hs.some(h=>h.f(p)))continue;const what=hs.filter(h=>h.f(p)).map(h=>h.name)[0];
+   let q=null;for(let d=.25;d<=10&&!q;d+=.25)for(let k=0;k<48;k++){const c=[p[0]+d*Math.cos(k*Math.PI/24),p[1]+d*Math.sin(k*Math.PI/24)];if(!bad(c)){q=c;break;}}
+   if(!q){REAL.push([r2(t),r,what+'（找不到安全點）',r1(p[0]),r1(p[1])]);continue;}
+   if(near(paths[r],t)&&Math.hypot(q[0]-p[0],q[1]-p[1])>1){REAL.push([r2(t),r,what,r1(p[0]),r1(p[1])]);continue;}
+   paths[r]=[...paths[r],[t,q[0],q[1]]].sort((a,b)=>a[0]-b[0]);FIXES.push([r2(t),r,what,r1(q[0]),r1(q[1]),r1(Math.hypot(q[0]-p[0],q[1]-p[1]))]);}}
+ console.log('FIXES（補點，不是回放）');for(const f of FIXES)console.log(' ',f.join(' '));console.log('REAL（有取樣仍在範圍內）');for(const f of REAL)console.log(' ',f.join(' '));
+ const WINT={g1:[290.1,318],g2:[318,352],g3:[352,372],g4:[370,396.5],g5:[396,412.5],g6:[410,428],g7:[426,452]};
+ var RTT={};for(const k in WINT){const [a,b]=WINT[k];RTT[k]={};for(const r of ROLES)RTT[k][r]=cut(paths[r],a,b);}
+ RTT.boss=T.bossPath.filter((p,i,a)=>i===0||p[1]!==a[i-1][1]||p[2]!==a[i-1][2]||(a[i+1]&&(a[i+1][1]!==p[1]||a[i+1][2]!==p[2]))).map(([t,x,y])=>[r2(t),r1(x),r1(y)]);
+ fs.writeFileSync(new URL('../data/replay-titan.js',here),'// 由 js/build-replay.mjs 從回放產生，請勿手改。\nexport const RTT='+JSON.stringify(RTT)+';\nexport const LINES='+JSON.stringify(LINES)+';\nexport const BUSTER='+JSON.stringify(BUSTER)+';\nexport const BOMBS='+JSON.stringify(BOMBS)+';\nexport const WOTL='+JSON.stringify(WOTL)+';\nexport const FIXES='+JSON.stringify(FIXES)+';\nexport const GAOLS='+JSON.stringify(T.gaols.map(g=>[g.role,r2(g.bind),r2(g.release),r1(g.x),r1(g.y)]))+';\n');
+ console.log('replay-titan.js',Object.keys(RTT).join(' '),'lines',LINES.length,'bombs',JSON.stringify(BOMBS),'\nwotl',JSON.stringify(WOTL),'\ngaols',JSON.stringify(T.gaols));
+}

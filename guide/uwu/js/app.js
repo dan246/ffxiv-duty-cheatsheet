@@ -2,7 +2,7 @@ import {renderPage,navigation,roles,setPhase} from './content.js';
 import {MechanismPlayer,PlaybackCoordinator} from './player.js';
 
 // 這一頁是哪個階段寫在 <html data-phase>；資料檔照階段載入。
-const phase=document.documentElement.dataset.phase==='ifrit'?'ifrit':'garuda';
+const phase=['ifrit','titan'].includes(document.documentElement.dataset.phase)?document.documentElement.dataset.phase:'garuda';
 const data=await import(`../data/${phase}.js`);const {CLIPS}=data;
 const {SCENES}=await import(phase==='garuda'?'../data/scenes.js':`../data/${phase}-scenes.js`);
 setPhase(phase,data);

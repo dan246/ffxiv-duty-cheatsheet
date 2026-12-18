@@ -7,6 +7,7 @@
 - `index.html`：入口、階段導覽及完整靜態備援內容。
 - `style.css`：獨立深色版面、手機與桌機樣式。
 - `data/garuda.js`：**隊長編輯的主要檔案**。包含草稿 Markdown、18 段動畫標題／字幕、每條說明適用的職能、圖上文字。
+- `titan.html`、`data/titan.js`、`data/titan-scenes.js`、`data/replay-titan.js`、`titan/`：泰坦階段，結構同上。
 - `ifrit.html`、`data/ifrit.js`、`data/ifrit-scenes.js`、`data/replay-ifrit.js`、`ifrit/`：火神階段，結構與風神相同（`<html data-phase="ifrit">` 決定載入哪一份資料）。
 - `data/scenes.js`：場景座標、時間、八人軌跡；沿用來源，不要為了改文字更動這個檔案。
 - `js/content.js`：把簡單 Markdown 呈現成頁面。

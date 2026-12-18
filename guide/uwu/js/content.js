@@ -4,6 +4,7 @@ const PAGES={
   key:'<div class="status-key"><span><img class="status-icon" src="assets/以太供給_4層.png" alt="以太供給 4 層">以太供給 4 層</span><span><img class="status-icon" src="assets/覺醒.png" alt="覺醒">覺醒</span></div>',
   video:{id:'Sb6NfNCUWtM',label:'みんとっと · 風神階段',title:'みんとっと：風神階段原版影片'}},
  ifrit:{dir:'ifrit',ids:['read-map','overview','role-notes','mechanisms','notes'],mech:3,map:-1,roles:2,macro:-1,keyAt:-1,key:'',video:null},
+ titan:{dir:'titan',ids:['read-map','overview','role-notes','mechanisms','notes'],mech:3,map:-1,roles:2,macro:-1,keyAt:-1,key:'',video:null},
 };
 let guideMarkdown='',CLIPS=[],bulletRoles=[];export let PG=PAGES.garuda;
 export function setPhase(name,data){PG=PAGES[name];({guideMarkdown,CLIPS,bulletRoles}=data);}

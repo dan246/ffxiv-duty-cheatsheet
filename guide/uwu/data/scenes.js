@@ -1,146 +1,106 @@
-// 座標與時間沿用原素材；請勿自行變更。
+// 座標：x 東為正、y 南為正，單位公尺，場地半徑 20；base＝場景 t=0 對應的戰鬥秒數。
+// 八個人與風神的走位直接取自回放（data/replay.js，2026-11-19 第 13 場），不排開、不美化：
+// 回放裡疊在一起就照實疊著畫，由繪圖程式在旁邊標出「誰疊在這裡」。
 import {sceneText} from './garuda.js';
-const OFF={MT:[0,-2],ST:[-2,-.7],H1:[2,-.7],H2:[2,1.3],D1:[-2,1.3],D2:[0,0],D3:[-1.05,2.9],D4:[1.05,2.9]};
-const at=(r,cx,cy)=>[cx+OFF[r][0],cy+OFF[r][1]];
+import {RT,FEATHER} from './replay.js';
 export const SCENES={};
-// 座標：x 東為正、y 南為正，單位公尺，場地半徑 20。站位依模擬器回放紀錄（2026-11-19 第 13 場）校正。
-const G=(cx,cy)=>Object.fromEntries(Object.keys(OFF).map(r=>[r,at(r,cx,cy)]));
 const flash=(t,label)=>({k:'circle',x:0,y:0,r:20,t0:t,hit:t,t1:t+.7,col:'125,211,252',label,ly:-150,ls:20});
 const DOME={k:'dome',x:-7.9,y:-.2,r:5};
+const who=(rt)=>{const {boss,...a}=rt;return a;};
+const posAt=(p,t)=>{if(t<=p[0][0])return p[0].slice(1);for(let i=1;i<p.length;i++)if(t<=p[i][0]){const a=p[i-1],b=p[i],u=(t-a[0])/(b[0]-a[0]||1);return [a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u];}return p.at(-1).slice(1);};
+// 飛翎雨：落點取自回放每一發的實際座標；叫聲在命中前約 1.4 秒。
+const feather=(base,ft,dy=-70)=>{const f=FEATHER.filter(c=>Math.abs(c[0]-ft)<.3),t=f[0][0]-base,cx=f.reduce((s,c)=>s+c[1],0)/f.length,cy=f.reduce((s,c)=>s+c[2],0)/f.length;
+ return [...f.map(c=>({k:'circle',x:c[1],y:c[2],r:3,t0:t-1,hit:t})),{k:'text',at:[cx,cy],cry:1,text:sceneText.s017,dy,size:20,col:'#fff',t0:t-1.4,t1:t-.1}];};
+// 柔羽：四隻從場邊沿著線走向被連線的輸出；輸出都在人群裡，所以四隻會走到人群同一點。
+const PLUMES=(t1,te,c)=>[[11,-10,.9,-.8],[11,11,1,.9],[-9,13,-1,.9],[-11,-11,-1,-.8]].map(([x,y,dx,dy],i)=>({n:'k'+(i+1),p:[[1,x,y],[te,c[0]+dx,c[1]+dy]],t0:1,t1,col:'#a855f7',r:8,...(i?{}:{tag:sceneText.s011})}));
+const PLUMET=t1=>[['k1','D4'],['k2','D3'],['k3','D2'],['k4','D1']].map(([a,b])=>({k:'tether',a,b,col:'#c084fc',t0:1,t1}));
 
 SCENES.s0={title:sceneText.s001,base:0,dur:1,actors:{},keys:[[0,0]],
  caps:[[0,9,[sceneText.s002,sceneText.s003,sceneText.s004] ]]};
 
-// 集合時回放裡大家疊在同一點；畫成一顆貼一顆的蜂巢（HX），MT 進人群時站 HXM。
-const HX={H1:[0,3.5],ST:[-3,3.5],D3:[3,3.5],D1:[-1.5,.9],D4:[1.5,.9],D2:[-1.5,6.1],H2:[1.5,6.1]},HXM=[4.5,6.1];
-const PLUMES=(t1,te)=>[{n:'k1',p:[[1,11,-10],[te,4.4,-.4]],t0:1,t1,col:'#a855f7',r:8,tag:sceneText.s011},{n:'k2',p:[[1,11,11],[te,6.2,4.6]],t0:1,t1,col:'#a855f7',r:8},
- {n:'k3',p:[[1,-9,13],[te,-3.6,8.7]],t0:1,t1,col:'#a855f7',r:8},{n:'k4',p:[[1,-11,-11],[te,-4.4,-.4]],t0:1,t1,col:'#a855f7',r:8}];
-const PLUMET=t1=>[['k1','D4'],['k2','D3'],['k3','D2'],['k4','D1']].map(([a,b])=>({k:'tether',a,b,col:'#c084fc',t0:1,t1}));
-
-// 開場：風神在 (0,-3) 面北，MT 在北，其他人疊在中央；兩位治療都去東邊場邊，ST 站治療前面。
-SCENES.s1={title:sceneText.s005,base:2,dur:14,noPush:1,boss:[0,-3],face:[[0,'MT'],[7.6,'H1'],[9.2,'MT']],
- actors:{MT:[[0,0,-6.8],[3.2,0,-6.8],[4.3,-4.4,-4.6],[9.6,-4.4,-4.6],[11,0,-6.8]],
-  ST:[[0,...HX.ST],[5.8,...HX.ST],[8,12.4,0],[9,12.4,0],[11.2,...HX.ST]],
-  H1:[[0,...HX.H1],[.5,...HX.H1],[3.6,16.4,-1.9],[9,16.4,-1.9],[12.2,...HX.H1]],
-  H2:[[0,...HX.H2],[.5,...HX.H2],[3.8,16.4,1.9],[9,16.4,1.9],[12.4,...HX.H2]],
-  D1:HX.D1,D2:HX.D2,D3:HX.D3,D4:[[0,-4.7,11.6],[4.5,-4.7,10.8],[8,-2.7,5.6],[12,...HX.D4]]},
- shapes:[{k:'cone',at:'boss',dir:-90,w:90,r:14,t0:3,hit:5.6,label:sceneText.s006,ly:-110},
+// 開場（0:02～0:16）：螺旋氣流 0:07、寒風之歌 0:10、大旋風 0:16。
+SCENES.s1={title:sceneText.s005,base:2,dur:14.6,noPush:1,boss:RT.s1.boss,face:[[0,'MT'],[7.6,'H1'],[9.2,'MT']],actors:who(RT.s1),
+ shapes:[{k:'cone',at:'boss',dir:-90,w:90,r:14,t0:3.15,hit:5.64,label:sceneText.s006,ly:-110},
   {k:'mark',on:'H1',t0:6,t1:8.4},
-  {k:'cone',at:'boss',to:[16.4,0],w:150,r:26,t0:7,hit:8.3,label:sceneText.s007,lx:130,ly:-60},
-  {k:'circle',x:12.4,y:0,r:8,t0:9,hit:13.4,t1:14,label:sceneText.s008,ly:-70}],
+  {k:'cone',at:'boss',to:'H1',lock:8.2,w:150,r:26,t0:7,hit:8.2,label:sceneText.s007,lx:130,ly:-60},
+  {k:'circle',x:12.7,y:-.2,r:8,t0:10,hit:14.3,t1:14.6,label:sceneText.s008,ly:-70}],
  caps:[[0,99,['']]]};
 
-// 小怪：全隊疊在中央，刺羽由 ST 第一個打；第 2 發氣旋後 ST 往西跑過高壓圈預定點（回放約 9 公尺），刺羽死後回中央，MT 也走進人群。
-SCENES.s2={title:sceneText.s009,base:18,dur:26,noPush:1,boss:[0,-3],face:[[0,'MT']],
- actors:{MT:[[0,0,-6.8],[3.2,0,-6.8],[4.3,-4.4,-4.6],[5.7,-4.4,-4.6],[6.8,0,-6.8],[22,0,-6.8],[23,4.8,-2.4],[24.4,...HXM]],
-  ST:[[0,...HX.ST],[18,...HX.ST],[20,-11,-.2],[20.6,-11,-.2],[21.6,-2.4,1.6],[22.6,...HX.ST]],
-  H1:HX.H1,H2:HX.H2,D1:HX.D1,D2:HX.D2,D3:HX.D3,D4:HX.D4},
- adds:[{n:'sp',p:[[1,-13,-1],[5,-6.4,3.5],[18,-6.4,3.5],[20,-7.9,-.2]],t0:1,t1:21.6,col:'#22c55e',r:10,tag:sceneText.s010},...PLUMES(12.5,9)],
+// 小怪（0:18～0:44）：刺羽在人群裡被 ST 打；0:36 第 2 發氣旋後 ST 往西跑，刺羽跟到高壓圈位置才死。
+SCENES.s2={title:sceneText.s009,base:18,dur:26,noPush:1,boss:RT.s2.boss,face:[[0,'MT']],actors:who(RT.s2),
+ adds:[{n:'sp',p:[[1,-12,-1],[4,-1.2,-.4],[17.7,-1.2,-.4],[21.6,-8,-.2]],t0:1,t1:21.6,col:'#22c55e',r:10,tag:sceneText.s010},...PLUMES(12.5,9,[-.3,.4])],
  stacks:{ST:[[0,0],[8.6,1],[17.7,2]]},
  shapes:[...PLUMET(12.5),
-  {k:'tether',a:'sp',b:'ST',t0:4.6,t1:21.6},
-  {k:'cone',at:'boss',dir:-90,w:90,r:14,t0:3,hit:5.6,label:sceneText.s012,ly:-110},
-  {k:'cone',at:'boss',dir:-90,w:60,r:11,t0:8.4,hit:8.6,t1:9.6,label:sceneText.s013,ly:-100},
-  {k:'circle',at:'ST',r:1.8,t0:8.3,hit:8.6,t1:9.4,col:'34,197,94',label:sceneText.s014,lx:-34,ly:-30},
-  {k:'circle',at:'ST',r:1.8,t0:17.4,hit:17.7,t1:18.5,col:'34,197,94',label:sceneText.s015,lx:-34,ly:-30},
+  {k:'tether',a:'sp',b:'ST',t0:4,t1:21.6},
+  {k:'cone',at:'boss',dir:-90,w:90,r:14,t0:2.5,hit:5,label:sceneText.s012,ly:-110},
+  {k:'cone',at:'boss',dir:-90,w:60,r:11,t0:8.3,hit:8.5,t1:9.5,label:sceneText.s013,ly:-100},
+  {k:'circle',at:'ST',r:1.8,t0:8.3,hit:8.6,t1:9.4,col:'34,197,94',label:sceneText.s014,lx:-50,ly:-34},
+  {k:'circle',at:'ST',r:1.8,t0:17.4,hit:17.7,t1:18.5,col:'34,197,94',label:sceneText.s015,lx:-50,ly:-34},
   {...DOME,t0:21.6,t1:99}],
  caps:[[0,99,['']]]};
 
-// 飛翎雨（0:36）：照回放，MT 往北、H2 往南、D2 往西南、D3 往東，ST 正拉著刺羽往西。H1、D1、D4 在那五秒沒有回放紀錄（看不出有沒有動），照「全員離開原地」畫成各走幾步。之後 MT 走進人群。
-const S3H={D2:[0,0],ST:[-3,0],H1:[3,0],D3:[-1.5,-2.6],D4:[1.5,-2.6],D1:[-1.5,2.6],H2:[1.5,2.6]};
-SCENES.s3={title:sceneText.s016,base:34,dur:9,noPush:1,boss:[0,-3],face:[[0,'MT']],
- actors:(()=>{const mv={H2:[1.5,11.6],D2:[-4.6,10],D3:[8.4,4.8],H1:[-1.4,8.6],D1:[-4.2,-5.8],D4:[5,-1.4]},o={};
-  for(const r in HX)o[r]=mv[r]?[[0,...HX[r]],[3.1,...HX[r]],[4.5,...mv[r]],[6.2,...mv[r]],[7.8,...HX[r]]]:HX[r];
-  o.ST=[[0,...HX.ST],[1.7,...HX.ST],[3.7,-11,-.2],[4.6,-11,-.2],[5.6,-2.4,1.6],[6.6,...HX.ST]];
-  o.MT=[[0,0,-6.8],[3.1,0,-6.8],[4.5,0,-10.8],[5.6,0,-10.8],[7,4.8,-2.4],[8.4,...HXM]];return o;})(),
- adds:[{n:'sp',p:[[0,-6.4,3.5],[1.7,-6.4,3.5],[3.7,-7.9,-.2]],t0:0,t1:5.6,col:'#22c55e',r:10,tag:sceneText.s010}],
- shapes:[{k:'tether',a:'sp',b:'ST',t0:0,t1:5.6},
-  ...Object.keys(HX).map(r=>({k:'circle',x:HX[r][0],y:HX[r][1],r:3,t0:2.9,hit:4.9})),{k:'circle',x:0,y:-6.8,r:3,t0:2.9,hit:4.9},
-  {k:'text',at:[0,-3],cry:1,text:sceneText.s017,dy:-44,size:20,col:'#fff',t0:2.5,t1:3.9},
-  {...DOME,t0:5.6,t1:99}],
+// 飛翎雨（0:34～0:43）：五發都落在人群那一點。H1、D1、D4 在 0:33～0:38 沒有回放取樣（看不出有沒有動），
+// 照「聽到叫聲全員離開原地」補上走開再回來的幾步；其他五人是回放實際走位。
+const stepOut=(p,x,y)=>[...p.filter(q=>q[0]<1.4),[1.4,...posAt(p,1.4)],[2.4,x,y],[3.5,x,y],...p.filter(q=>q[0]>=4.5)];
+SCENES.s3={title:sceneText.s016,base:34,dur:9,noPush:1,boss:RT.s3.boss,face:[[0,'MT']],
+ actors:{...who(RT.s3),H1:stepOut(RT.s3.H1,-3.4,6),D1:stepOut(RT.s3.D1,-4.6,-3.4),D4:stepOut(RT.s3.D4,4.8,-2.4)},
+ adds:[{n:'sp',p:[[0,-1.2,-.4],[1.7,-1.2,-.4],[5.6,-8,-.2]],t0:0,t1:5.6,col:'#22c55e',r:10,tag:sceneText.s010}],
+ shapes:[{k:'tether',a:'sp',b:'ST',t0:0,t1:5.6},...feather(34,36.4),{...DOME,t0:5.6,t1:99}],
  caps:[[0,99,['']]]};
 
-// 清層：高壓圈在西邊（中心約 D 標外側），全隊在圈的東緣外集合。
-const S4O={ST:[-1.4,.5],D2:[1.6,.5],D3:[4.6,.5],H1:[3.1,3.1],D1:[.1,3.1],D4:[.1,-2.1],H2:[3.1,-2.1],MT:[6.1,3.1]};
-const S4I={ST:[-4.2,-2],D4:[-3.8,0],H1:[-5.8,-.6],H2:[-5.6,1.6],D3:[-3.8,2.2],MT:[-1.6,-1.7],D2:[-1.7,.5],D1:[-1.7,2.6]};
-SCENES.s4={title:sceneText.s018,base:43,dur:36,noPush:1,boss:[1.6,-6.2],face:[[0,'MT']],counter:[[0,0],[3.4,1],[22.2,2],[28.6,3]],
- actors:(()=>{const o={};for(const r in S4O)o[r]=[[0,...S4O[r]]];
-  const dip=(r,t,x,y)=>o[r].push([t-1,...S4O[r]],[t,x,y],[t+.5,x,y],[t+1.5,...S4O[r]]);
-  o.ST.push([2,...S4O.ST],[3.4,-5.5,-2.5],[4.2,-5.5,-2.5],[5.4,...S4O.ST]);
-  dip('ST',9.4,-5.5,-2.5);dip('D3',11.2,-5.5,3);dip('H1',13,-5.5,.3);dip('H2',14.8,-6,-1);dip('D4',16.6,-6,1.5);
-  o.D1.push([20.6,...S4O.D1],[22.2,-6,3],[22.9,-6,3],[24.3,...S4O.D1]);o.D2.push([27,...S4O.D2],[28.6,-6,-3],[29.3,-6,-3],[30.7,...S4O.D2]);
-  const S4F={ST:S4O.ST,H1:[5.8,8.8],D3:[8,5.2],H2:[-1,15],D4:[.4,11.5],MT:[1.6,-10],D2:[1.6,8],D1:[-2.2,8.2]};for(const r in S4F)o[r].push([31.6,...S4O[r]],[33,...S4F[r]]);return o;})(),
- stacks:{ST:[[0,2],[3.4,0],[7.6,1],[9.4,0],[19.4,1]],D3:[[7.6,1],[11.2,0],[19.4,1]],H1:[[7.6,1],[13,0],[19.4,1]],H2:[[7.6,1],[14.8,0],[19.4,1]],D4:[[7.6,1],[16.6,0],[19.4,1]],
-  MT:[[7.6,1],[19.4,2]],D1:[[7.6,1],[19.4,2],[22.2,0]],D2:[[7.6,1],[19.4,2],[28.6,0]]},
+// 清層（0:43～1:19），時間照回放：ST 進圈 0:46、烈風刃 0:51、五人踩圈 0:53～0:55、烈風刃 0:57、
+// D1 進圈 1:01、D2 進圈 1:05、飛翎雨 1:11。全隊疊在高壓圈東緣外，踩圈只是往西跨一步。
+SCENES.s4={title:sceneText.s018,base:43,dur:36,noPush:1,boss:RT.s4.boss,face:[[0,'MT']],counter:[[0,0],[3.4,1],[18.1,2],[22.1,3]],actors:who(RT.s4),
+ stacks:{ST:[[0,2],[3.4,0],[7.6,1],[10.3,0],[13.8,1]],D3:[[7.6,1],[10.7,0],[13.8,1]],H1:[[7.6,1],[11.3,0],[13.8,1]],H2:[[7.6,1],[11.4,0],[13.8,1]],D4:[[7.6,1],[12.4,0],[13.8,1]],
+  MT:[[7.6,1],[13.8,2]],D1:[[7.6,1],[13.8,2],[18.1,0]],D2:[[7.6,1],[13.8,2],[22.1,0]]},
  shapes:[{...DOME,t0:0,t1:99},flash(3.4,sceneText.s019),
-  {k:'circle',x:1.6,y:.5,r:7.5,t0:6.6,hit:7.6,label:sceneText.s020,ly:-70},
-  {k:'circle',x:1.6,y:.5,r:7.5,t0:18.4,hit:19.4,label:sceneText.s021,ly:-70},
-  {k:'text',at:[1.6,.5],cry:1,text:sceneText.s017,dy:-96,size:20,col:'#fff',t0:31,t1:32.4},
-  ...['H1','D3','MT','D1','D2','H2'].map(r=>({k:'circle',x:S4O[r][0],y:S4O[r][1],r:3,t0:31.4,hit:33.4})),
-  flash(22.2,sceneText.s022),flash(28.6,sceneText.s023),
-  {k:'text',at:'MT',text:sceneText.s024,dx:44,dy:2,size:14,col:'#fca5a5',t0:19.8,t1:99},
-  {k:'text',at:[-2,9.5],text:sceneText.s050,size:17,col:'#fde047',t0:23.2,t1:27.6},
-  ...[['ST',2.4],['ST',9.4],['D3',11.2],['H1',13],['H2',14.8],['D4',16.6],['D1',22.2],['D2',28.6]].map(([r,t])=>({k:'mark',on:r,col:'#fde047',t0:t-1.2,t1:t+.6}))],
+  {k:'circle',x:0,y:1,r:7.5,t0:6.6,hit:7.6,label:sceneText.s020,ly:-90},
+  {k:'circle',x:0,y:1,r:7.5,t0:12.8,hit:13.8,label:sceneText.s021,ly:-90},
+  ...feather(43,71.46,-96),
+  flash(18.1,sceneText.s022),flash(22.1,sceneText.s023),
+  {k:'text',at:[6,-5],text:sceneText.s024,size:14,col:'#fca5a5',t0:14.2,t1:99},
+  {k:'text',at:[0,-9.5],text:sceneText.s050,size:17,col:'#fde047',t0:18.8,t1:22},
+  ...[['ST',3.4],['ST',10.3],['D3',10.7],['H1',11.3],['H2',11.4],['D4',12.4],['D1',18.1],['D2',22.1]].map(([r,t])=>({k:'mark',on:r,col:'#fde047',t0:t-.9,t1:t+.5}))],
  caps:[[0,99,['']]]};
 
-// 分身：本體拉東北；例子＝分身在西、南（與回放相同）。
-SCENES.s6={title:sceneText.s025,base:90,dur:17,noPush:1,boss:[[0,0,-1],[1.5,0,-1],[4.2,10,-12],[12.6,10,-12],[14.4,6.7,-4.9],[16,5.5,-4]],face:[[0,'MT'],[6.6,-50],[13.4,'MT']],
- actors:(()=>{// 回放：1:32 飛翎雨各自散開，MT、ST、D1 跟本體去東北；1:38 MT 去南、ST 去西擋分身；1:44 飛翎雨全員往東北靠本體，只有 H2 往西南。
-  const S={ST:[3,0],H1:[-1.5,-2.6],H2:[-1.5,2.6],D1:[1.5,-2.6],D3:[1.5,2.6],D4:[0,0],D2:[-3,0]},
-   F1={ST:[8.2,6.4],H1:[-4.4,-1.6],H2:[-5,8.6],D1:[-.4,-6.6],D2:[-2,11.4],D3:[5.4,9],D4:[1.8,12.6]},
-   F2={H1:[2.2,-6.9],H2:[-8.6,10.6],D1:[5.6,-8.2],D2:[9.6,-1.6],D3:[3.4,-10.6],D4:[-.6,-9.4],ST:[9.2,-7],MT:[1.4,-3.4]},o={};
-  for(const r in S){const a=[S[r][0],S[r][1]+5],c=[S[r][0],S[r][1]+.4];o[r]=[[0,...a],[1.5,...a],[2.9,...F1[r]],[3.8,...F1[r]],[5.8,...c],[13.4,...c],[15.2,...F2[r]]];}
-  o.D1=[[0,1.5,2.4],[1.5,1.5,2.4],[2.9,...F1.D1],[4.6,7.4,-7.8],[6.4,7.4,-7.8],[8.4,1.5,-2.2],[13.4,1.5,-2.2],[15.2,...F2.D1]];
-  o.ST=[[0,3,5],[1.5,3,5],[2.9,...F1.ST],[4.8,6,-11.6],[6.4,6,-11.6],[8,-3.1,-4.1],[9.4,-8,0],[13.4,-8,0],[15.4,...F2.ST]];
-  o.MT=[[0,0,-4.6],[1.5,0,-4.6],[4.4,12.4,-15],[6.6,12.4,-15],[8,7.4,-4.5],[9.6,0,8],[13.4,0,8],[15.6,...F2.MT]];return o;})(),
+// 分身（1:30～1:47）：分身在西、南。飛翎雨 1:32、寒風之歌 1:39、飛翎雨 1:44、大旋風 1:45。
+SCENES.s6={title:sceneText.s025,base:90,dur:17,noPush:1,boss:RT.s6.boss,face:[[0,'MT']],actors:who(RT.s6),
  adds:[{n:'c1',p:[-19.3,0],t0:4,t1:11.4,col:'#0f766e',r:14,label:sceneText.s026,ring:'#fef08a'},{n:'c2',p:[.8,18.5],t0:4,t1:11.4,col:'#0f766e',r:14,label:sceneText.s027,ring:'#fef08a'}],
- shapes:[{k:'text',at:[0,5],cry:1,text:sceneText.s032,dy:-70,size:20,col:'#fff',t0:.9,t1:2.3},
-  ...[[3,5],[-1.5,2.4],[-1.5,7.6],[1.5,7.6],[0,5]].map(([x,y])=>({k:'circle',x,y,r:3,t0:1.3,hit:3.3})),{k:'circle',x:0,y:-4.6,r:3,t0:1.3,hit:3.3},
-  {k:'donut',x:0,y:0,r1:12,r2:20,t0:7,hit:9.8,col:'167,139,250',label:sceneText.s028,lx:-150,ly:-190,ls:14},
-  {k:'circle',at:'boss',r:8.4,t0:6.8,hit:9.9,label:sceneText.s029,ly:62},
-  {k:'cone',x:-19.3,y:0,dir:0,w:150,r:12.6,t0:7.6,hit:9.6,label:sceneText.s030,lx:60,ly:-34,ls:14},
-  {k:'cone',x:.8,y:18.5,dir:-90,w:150,r:12.6,t0:7.6,hit:9.6,label:sceneText.s031,lx:66,ly:-70,ls:14},
-  {k:'text',at:[0,.4],cry:1,text:sceneText.s032,dy:-56,size:20,col:'#fff',t0:12.9,t1:14.2},
-  ...[[-1.5,3],[1.5,3],[0,.4],[-3,.4]].map(([x,y])=>({k:'circle',x,y,r:3,t0:13.3,hit:15})),
-  {k:'circle',x:-8,y:0,r:8,t0:13.4,hit:15.4,t1:16.9,label:sceneText.s033,ly:0},{k:'circle',x:0,y:8,r:8,t0:13.4,hit:15.4,t1:16.9,label:sceneText.s034,ly:20}],
+ shapes:[...feather(90,92.42),
+  {k:'donut',x:0,y:0,r1:12,r2:20,t0:7,hit:9.6,col:'167,139,250',label:sceneText.s028,lx:-150,ly:-190,ls:14},
+  {k:'circle',at:'boss',r:8.4,t0:6.8,hit:9.8,label:sceneText.s029,ly:62},
+  {k:'cone',x:-19.3,y:0,dir:0,w:150,r:12.6,t0:7.2,hit:9.2,label:sceneText.s030,lx:60,ly:-34,ls:14},
+  {k:'cone',x:.8,y:18.5,dir:-90,w:150,r:12.6,t0:7.2,hit:9.2,label:sceneText.s031,lx:66,ly:-70,ls:14},
+  ...feather(90,103.86,-56),
+  {k:'circle',x:-8,y:-.1,r:8,t0:13.4,hit:15.4,t1:16.9,label:sceneText.s033,ly:0},{k:'circle',x:0,y:7.5,r:8,t0:13.4,hit:15.4,t1:16.9,label:sceneText.s034,ly:20}],
  caps:[[0,99,['']]]};
 
-// 柔羽二波 → 中高壓 → 飛翎雨：MT 東 (9,2)、D4 西 (-7,0)；覺醒後風神移到東側，飛翎雨散開後直接走到覺醒後的站位（都照回放）。
-SCENES.s7={title:sceneText.s035,base:108,dur:24,noPush:1,boss:[[0,0,-3],[16.9,0,-3],[18.6,7,-1.5]],face:[[0,'MT'],[18.6,-90]],counter:[[0,3],[16.7,4]],awake:16.7,
- actors:(()=>{const N={MT:[7,-4.9],ST:[7,2.2],D1:[3.5,.4],D2:[10.5,.4],H2:[4,5.6],H1:[-1.5,-1.8],D3:[-3.2,1.2],D4:[.2,1.2]},
-   F={ST:[3.6,2.6],H1:[-3.6,-6.6],H2:[4.4,11.2],D1:[2.4,-4.8],D2:[5,7.2],D3:[1,-9.8]},o={};
-  for(const r in F)o[r]=[[0,...HX[r]],[20.5,...HX[r]],[21.9,...F[r]],[22.4,...F[r]],[23.7,...N[r]]];
-  o.H2=[[0,-7.4,9.7],[.6,-7.4,9.7],[2.6,...HX.H2],...o.H2.slice(1)];o.D2=[[0,6.9,-4.3],[1.6,6.4,3.2],[2.8,2.4,8.6],[3.6,...HX.D2],...o.D2.slice(1)];
-  o.MT=[[0,0,-6.8],[11,0,-6.8],[13,9,2],[20.5,9,2],[21.9,11.2,-2.8],[23.6,...N.MT]];
-  o.D4=[[0,...HX.D4],[11.6,...HX.D4],[13.6,-7.2,0],[20.5,-7.2,0],[21.9,-3,4.8],[22.4,-3,4.8],[23.7,...N.D4]];return o;})(),
- adds:[...PLUMES(9.5,8),
+// 柔羽二波 → 中高壓 → 覺醒 → 飛翎雨（1:48～2:12）：螺旋氣流 2:01、風暴之眼 2:03、中高壓 2:05、覺醒 2:06、飛翎雨 2:09。
+SCENES.s7={title:sceneText.s035,base:108,dur:24,noPush:1,boss:RT.s7.boss,face:[[0,'MT']],counter:[[0,3],[17.7,4]],awake:17.7,actors:who(RT.s7),
+ adds:[...PLUMES(9.5,8,[0,-.2]),
   {n:'cE',p:[15,0],t0:10,t1:17.6,col:'#0f766e',r:14,label:sceneText.s037,ring:'#fef08a'},{n:'cW',p:[-15,0],t0:10,t1:17.6,col:'#0f766e',r:14,label:sceneText.s038,ring:'#fef08a'}],
- stacks:{MT:[[0,2],[16.7,0]],D4:[[0,1],[16.7,0]],ST:[[0,1]],H1:[[0,1]],H2:[[0,1]],D3:[[0,1]]},
+ stacks:{MT:[[0,2],[17.7,0]],D4:[[0,1],[17.7,0]],ST:[[0,1]],H1:[[0,1]],H2:[[0,1]],D3:[[0,1]]},
  shapes:[...PLUMET(9.5),
   {k:'donut',x:0,y:0,r1:12,r2:20,t0:12.2,hit:14.6,col:'167,139,250',label:sceneText.s039,lx:-150,ly:-190,ls:14},
   {k:'cone',at:'boss',dir:-90,w:90,r:14,t0:10.8,hit:13.3,label:sceneText.s040,ly:-110,ls:14},
   {k:'cone',at:'boss',to:'MT',w:60,r:11,t0:16.6,hit:16.8,t1:17.6,label:sceneText.s013,lx:60,ly:40,ls:14},
-  {k:'mark',on:'H1',t0:10.6,t1:12.6},{k:'mark',on:'D2',t0:10.6,t1:12.6},
-  {k:'tether',a:'cE',b:'H1',t0:10.6,t1:12.6},{k:'tether',a:'cW',b:'D2',t0:10.6,t1:12.6},
-  {k:'tether',a:'cE',b:'MT',t0:12.6,t1:16.7},{k:'tether',a:'cW',b:'D4',t0:12.6,t1:16.7},
-  {k:'circle',at:'MT',r:3,t0:14.8,hit:16.7,label:sceneText.s041,ly:-52,ls:14},{k:'circle',at:'D4',r:3,t0:14.8,hit:16.7,label:sceneText.s042,ly:-52,ls:14},
-  {k:'text',at:[0,3.5],cry:1,text:sceneText.s017,dy:-64,size:20,col:'#fff',t0:19.9,t1:21.3},
-  ...['H1','D1','D3','D2'].map(r=>({k:'circle',x:HX[r][0],y:HX[r][1],r:3,t0:20.3,hit:22.3})),{k:'circle',x:9,y:2,r:3,t0:20.3,hit:22.3},{k:'circle',x:-7.2,y:0,r:3,t0:20.3,hit:22.3},
-  flash(16.9,sceneText.s043)],
+  {k:'mark',on:'H1',t0:10.6,t1:13.6},{k:'mark',on:'D2',t0:10.6,t1:15.4},
+  {k:'tether',a:'cE',b:'H1',t0:10.6,t1:13.6},{k:'tether',a:'cW',b:'D2',t0:10.6,t1:15.4},
+  {k:'tether',a:'cE',b:'MT',t0:13.6,t1:16.7},{k:'tether',a:'cW',b:'D4',t0:15.4,t1:16.7},
+  {k:'circle',at:'MT',r:3,t0:14.8,hit:16.7,label:sceneText.s041,ly:-52,ls:14},{k:'circle',at:'D4',r:3,t0:15.6,hit:16.7,label:sceneText.s042,ly:-52,ls:14},
+  ...feather(108,129.27,-64),
+  flash(17.7,sceneText.s043)],
  caps:[[0,99,['']]]};
 
-// 覺醒後：風神在東側 (7,-1.5)，MT 在北，與回放相同。
-SCENES.s8={title:sceneText.s044,base:139,dur:17,noPush:1,boss:[7,-1.5],bossT1:14,face:[[0,-90]],awake:0,
- actors:(()=>{// 回放：坦克、近戰貼風神，H1、D3、D4 留中央；風神倒下後除了 H2 全員回中央。邪輪旋風、分攤回放沒打到，照影片畫。
-  const N={MT:[7,-4.9],ST:[7,2.2],D1:[3.5,.4],D2:[10.5,.4],H2:[4,5.6],H1:[-1.5,-1.8],D3:[-3.2,1.2],D4:[.2,1.2]},
-   F={MT:[15.5,3],D2:[15.6,-1],ST:[-2.2,1],D1:[-2.2,-2.6],H2:[-2.2,4.6],H1:[-5.9,-4.4],D3:[-5.9,-.8],D4:[-5.9,2.8]},
-   I={D1:[3.3,2.2],ST:[7,2.2],D2:[10.7,2.2],H1:[1.45,5.7],H2:[5.15,5.7],MT:[8.85,5.7],D3:[12.55,5.7],D4:[7,9.2]},
-   C={D2:[0,0],ST:[-3,0],H1:[3,0],D3:[-1.5,-2.6],D4:[1.5,-2.6],D1:[-1.5,2.6],MT:[1.5,2.6],H2:[7,-1.5]},o={};
-  for(const r in N)o[r]=[[0,...N[r]],[4.4,...N[r]],[6.4,...F[r]],[7.5,...F[r]],[8.9,...I[r]],[14.2,...I[r]],[15.6,...C[r]]];
-  o.MT=[[0,...N.MT],[.6,...N.MT],[1.7,10.8,4.4],[4.4,10.8,4.4],...o.MT.slice(2)];return o;})(),
+// 覺醒後（2:19～）：螺旋氣流 2:22 是回放實際走位。回放裡風神 2:26 就倒了，沒打到邪輪旋風、月環、分攤，
+// 這三招（t=4.4～14）沒有回放可對，照原版影片畫：離開腳邊 → 貼回腳邊 → 在風神背後疊著分攤。最後集合位是回放 2:29 的位置。
+SCENES.s8={title:sceneText.s044,base:139,dur:17,noPush:1,boss:RT.s8a.boss[0].slice(1),bossT1:14,face:[[0,-90]],awake:0,
+ actors:(()=>{const F={MT:[15.5,3],D2:[15.6,-1],ST:[-2.2,1],D1:[-2.2,-2.6],H2:[-2.2,4.6],H1:[-5.9,-4.4],D3:[-5.9,-.8],D4:[-5.9,2.8]},
+   I={MT:[7.6,2.2],ST:[6.6,2.4],H1:[7.2,3.4],H2:[6.4,3.2],D1:[7,2],D2:[7.8,3],D3:[6.8,3.8],D4:[7.4,2.8]},o={};
+  for(const r in F)o[r]=[...RT.s8a[r],[6.4,...F[r]],[7.5,...F[r]],[8.9,...I[r]],[14.2,...I[r]],[15.6,...RT.s8b[r].at(-1).slice(1)]];return o;})(),
  shapes:[{k:'cone',at:'boss',dir:-90,w:90,r:14,t0:.4,hit:2.8,label:sceneText.s045,ly:-110,ls:14},
   {k:'circle',at:'boss',r:8.4,t0:4.2,hit:7,label:sceneText.s046,ly:-70},
   {k:'donut',at:'boss',r1:9.6,r2:40,t0:7.2,hit:9.6,col:'167,139,250',label:sceneText.s047,lx:-190,ly:170,ls:15},
-  {k:'circle',x:7,y:5.2,r:7.2,t0:11.8,hit:13,col:'74,222,128',label:sceneText.s048,ly:110,ls:14},
+  {k:'circle',x:7,y:2.8,r:5.5,t0:11.8,hit:13,col:'74,222,128',label:sceneText.s048,ly:100,ls:14},
   {k:'circle',x:7,y:-1.5,r:2,t0:14,t1:99,col:'244,114,182',label:sceneText.s049,ly:-44,ls:14}],
  caps:[[0,99,['']]]};

@@ -43,8 +43,34 @@ function actorLayout(sc,t){
  }
  return nodes;
 }
+// 回放裡疊在同一點的人照實疊著畫；旁邊用一個框列出「誰疊在這裡」（含低氣壓層數）。前後 0.35 秒都貼著才算疊，擦身而過不算。
+function stackGroups(sc,t,nodes,r){const lim=r*1.5/S,near=(a,b,tt)=>{const p=tr(sc.actors[a],tt),q=tr(sc.actors[b],tt);return Math.hypot(p[0]-q[0],p[1]-q[1])<lim;};
+ const par=nodes.map((_,i)=>i),f=i=>par[i]===i?i:(par[i]=f(par[i]));
+ for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++){const a=nodes[i].n,b=nodes[j].n;if(near(a,b,t)&&near(a,b,t-.35)&&near(a,b,t+.35))par[f(i)]=f(j);}
+ const gs={};nodes.forEach((n,i)=>(gs[f(i)]??=[]).push(n));return Object.values(gs).filter(a=>a.length>1);}
+function stackHint(sc,t,nodes,groups,r,sel){const ORD=['MT','ST','H1','H2','D1','D2','D3','D4'],fs=r>=20?17:r>=16?14:12,ch=fs+8,gap=4,placed=[];
+ const boss=sc.boss&&(sc.bossT1==null||t<=sc.bossT1)?P(...tr(sc.boss,t)):null;
+ for(const gr of groups){gr.sort((a,b)=>ORD.indexOf(a.n)-ORD.indexOf(b.n));const ids=new Set(gr.map(a=>a.n));
+  const cx=gr.reduce((s,a)=>s+a.px,0)/gr.length,cy=gr.reduce((s,a)=>s+a.py,0)/gr.length,rad=Math.max(...gr.map(a=>Math.hypot(a.px-cx,a.py-cy)))+r+5;
+  const title=gr.length+' 人疊在這裡';g.font='bold '+fs+'px '+FONT;const tw=g.measureText(title).width,cw=fs*2.2+(gr.some(a=>a.v)?fs*.95:0),per=Math.min(gr.length,4),rows=Math.ceil(gr.length/4);
+  const bw=Math.max(tw,per*(cw+gap)-gap)+16,bh=fs+12+rows*(ch+gap)+4;let best=null;
+  for(const [dx,dy] of [[0,1],[0,-1],[1,0],[-1,0],[.71,.71],[-.71,.71],[.71,-.71],[-.71,-.71]]){const bx=cx+dx*(rad+16+bw/2*Math.abs(dx)),by=cy+dy*(rad+16+bh/2*Math.abs(dy)),l=bx-bw/2,rr=bx+bw/2,tp=by-bh/2,bt=by+bh/2;
+   const hit=(x,y,m)=>x>l-m&&x<rr+m&&y>tp-m&&y<bt+m;
+   const ok=l>=6&&rr<=W-6&&tp>=106&&bt<=716&&!nodes.some(a=>!ids.has(a.n)&&hit(a.px,a.py,r+2))&&!(boss&&hit(boss[0],boss[1],30))&&!placed.some(q=>l<q.r&&rr>q.l&&tp<q.b&&bt>q.t);
+   if(!best||ok){best={bx,by,dx,dy,l,r:rr,t:tp,b:bt};if(ok)break;}}
+  const {bx,by,dx,dy,l,t:tp}=best;placed.push(best);
+  g.save();g.setLineDash([5,4]);g.strokeStyle='#fde68a';g.lineWidth=2;g.beginPath();g.arc(cx,cy,rad,0,7);g.stroke();g.setLineDash([]);g.lineWidth=1.5;g.beginPath();g.moveTo(cx+dx*rad,cy+dy*rad);g.lineTo(bx,by);g.stroke();
+  g.fillStyle='rgba(13,21,31,.94)';g.beginPath();g.roundRect(l,tp,bw,bh,8);g.fill();g.stroke();g.restore();
+  txt(title,bx,tp+(fs+12)/2+1,fs,'#fde68a');
+  gr.forEach((a,i)=>{const row=Math.floor(i/4),n=Math.min(4,gr.length-row*4),x0=bx-(n*(cw+gap)-gap)/2+(i%4)*(cw+gap),y0=tp+fs+12+row*(ch+gap);
+   g.fillStyle=ROLE[a.n];g.beginPath();g.roundRect(x0,y0,cw,ch,5);g.fill();if(sel===a.n){g.strokeStyle='#ffe1a6';g.lineWidth=2.5;g.stroke();}
+   const bwid=a.v?fs*.95:0;txt(a.n,x0+(cw-bwid)/2,y0+ch/2+1,fs,'#fff');
+   if(a.v){g.fillStyle='#bceff3';g.beginPath();g.roundRect(x0+cw-bwid-3,y0+3,bwid,ch-6,3);g.fill();txt(String(a.v),x0+cw-bwid/2-3,y0+ch/2+1,fs*.85,'#102b36');}});
+ }}
 function actors(sc,t){
  const nodes=actorLayout(sc,t);
+ const groups=sc.noPush?stackGroups(sc,t,nodes,R):[],inG=new Set(groups.flat().map(a=>a.n));
+ nodes.sort((a,b)=>(a.n===selected)-(b.n===selected));
  for(const a of nodes){if(Math.hypot(a.px-a.x,a.py-a.y)>1){g.strokeStyle='#edf4f6';g.lineWidth=1.5;g.beginPath();g.moveTo(a.x,a.y);g.lineTo(a.px,a.py);g.stroke();g.fillStyle='#fff';g.beginPath();g.arc(a.x,a.y,2.5,0,7);g.fill();}}
  for(const a of nodes){const {n,px,py,v}=a;g.save();g.globalAlpha=selected&&selected!==n?.78:1;
   if(selected===n){g.strokeStyle='#ffe1a6';g.lineWidth=4;g.beginPath();g.arc(px,py,R+4,0,7);g.stroke();txt('你',px,py-R-(v?32:12),R===23?20:16,'#ffe1a6',undefined,true,'#101923');}
@@ -52,8 +78,9 @@ function actors(sc,t){
   // Shape cue supplements blue / green / red and the role letters.
   if(n[0]==='H'){g.strokeStyle='#b7f5ce';g.lineWidth=2;g.beginPath();g.moveTo(px-5,py+9);g.lineTo(px+5,py+9);g.stroke();}
   if(n==='MT'||n==='ST'){g.strokeStyle='#b8daff';g.lineWidth=2;g.beginPath();g.moveTo(px-7,py+8);g.lineTo(px,py+11);g.lineTo(px+7,py+8);g.stroke();}
-  if(v){g.fillStyle='#bceff3';g.beginPath();g.roundRect(px-8,py-R-21,16,19,4);g.fill();txt(String(v),px,py-R-11,16,'#102b36');}
+  if(v&&!inG.has(n)){g.fillStyle='#bceff3';g.beginPath();g.roundRect(px-8,py-R-21,16,19,4);g.fill();txt(String(v),px,py-R-11,16,'#102b36');}
  }
+ stackHint(sc,t,nodes,groups,R,selected);
 }
 function arenaLabel(sc,t,label,x,y,size,col){
  g.font='bold '+size+'px '+FONT;const w=g.measureText(label).width;

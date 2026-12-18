@@ -48,7 +48,7 @@ export class MechanismPlayer{
   this.ui.querySelector('.battle-clock').textContent=`戰鬥約 ${Math.floor(battle/60)}:${String(Math.floor(battle%60)).padStart(2,'0')}`;
   const counter=this.ui.querySelector('.battle-counter');
   let count=0;for(const [time,value] of this.scene.counter||[])if(this.time>=time)count=value;
-  counter.hidden=!this.scene.counter;
+  counter.hidden=!this.scene.counter&&!this.scene.note;if(this.scene.note){counter.textContent=this.scene.note;}else
   counter.textContent=`以太供給 ${count} / 4${this.scene.awake!=null&&this.time>=this.scene.awake?' · 覺醒':''}`;
   this.ui.querySelector('.identity').textContent=this.role?`${this.role} 是你 · 黃圈`:'八人站位';
   this.ui.querySelector('.previous').disabled=this.time<=this.start;

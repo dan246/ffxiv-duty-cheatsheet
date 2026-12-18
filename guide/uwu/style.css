@@ -134,6 +134,13 @@ section,article,.subsection {
   display:grid;
   align-items:center;
 }
+.phases a:not([aria-current]) {
+  color:inherit;
+  border-bottom-color:transparent;
+}
+.phases a:not([aria-current]):hover {
+  color:var(--accent);
+}
 .phases span {
   display:block;
   font-size:.7rem;

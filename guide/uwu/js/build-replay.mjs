@@ -20,3 +20,15 @@ RT.spiny=g.spinyPath.map(([t,x,y])=>[t,r1(x),r1(y)]);
 const FEATHER=g.eventCasts.filter(c=>c.ability===11085).map(c=>[r2(c.t),r1(c.x),r1(c.y)]);
 fs.writeFileSync(new URL('../data/replay.js',here),'// 由 js/build-replay.mjs 從回放產生，請勿手改。\nexport const RT='+JSON.stringify(RT)+';\nexport const FEATHER='+JSON.stringify(FEATHER)+';\n');
 console.log('replay.js',Object.keys(RT).join(' '),'feather',FEATHER.length);
+
+// ---------- 火神 ----------
+// 同一場回放的火神階段（戰鬥 152～301 秒）。D2 在 249.8 秒之後沒有任何取樣（倒地），所以 f4、f6 不輸出 D2。
+const f=root.UWU_REFERENCE.ifrit;
+const WINF={f1:[152,183],f2:[183,220],f3:[219,249.6],f4:[249,283],f6:[282,300.7]};
+const RTI={};for(const k in WINF){const [a,b]=WINF[k];RTI[k]={};for(const r of ROLES){if(r==='D2'&&a>=249)continue;RTI[k][r]=cut(f.paths[r],a,b);}}
+RTI.f3.D2=cut(f.paths.D2.filter(p=>p[0]<=249.76),219,249.6);
+// 火神本體：回放的 bossPath 混了四連衝時四隻的座標，場景裡自己照施放紀錄擺；這裡只給一般時段。
+RTI.boss=f.bossPath.filter((p,i,a)=>i===0||p[1]!==a[i-1][1]||p[2]!==a[i-1][2]||(a[i+1]&&(a[i+1][1]!==p[1]||a[i+1][2]!==p[2]))).map(([t,x,y])=>[r2(t),r1(x),r1(y)]);
+fs.writeFileSync(new URL('../data/replay-ifrit.js',here),'// 由 js/build-replay.mjs 從回放產生，請勿手改。\nexport const RTI='+JSON.stringify(RTI)+';\n');
+console.log('replay-ifrit.js',Object.keys(RTI).join(' '));
+

@@ -1,8 +1,11 @@
-import {CLIPS} from '../data/garuda.js';
-import {SCENES} from '../data/scenes.js';
-import {renderPage,navigation,roles} from './content.js';
+import {renderPage,navigation,roles,setPhase} from './content.js';
 import {MechanismPlayer,PlaybackCoordinator} from './player.js';
 
+// 這一頁是哪個階段寫在 <html data-phase>；資料檔照階段載入。
+const phase=document.documentElement.dataset.phase==='ifrit'?'ifrit':'garuda';
+const data=await import(`../data/${phase}.js`);const {CLIPS}=data;
+const {SCENES}=await import(phase==='garuda'?'../data/scenes.js':`../data/${phase}-scenes.js`);
+setPhase(phase,data);
 // Static content stays readable even if this module or its dependencies fail to load.
 document.querySelector('#guide-content').innerHTML=renderPage();
 document.querySelector('.toc nav').innerHTML=navigation();
@@ -28,9 +31,9 @@ picker.addEventListener('change',()=>{applyRole(picker.value);try{localStorage.s
 new ResizeObserver(()=>{for(const p of coordinator.players)if(!p.failed)try{p.render();}catch{p.fallback();}}).observe(document.querySelector('main'));
 const sectionObserver=new IntersectionObserver(entries=>{for(const e of entries)if(e.isIntersecting){document.querySelectorAll('.toc a[aria-current]').forEach(a=>a.removeAttribute('aria-current'));document.querySelector(`.toc a[href="#${e.target.id}"]`)?.setAttribute('aria-current','location');}},{rootMargin:'-15% 0px -65% 0px'});
 document.querySelectorAll('.mechanism').forEach(el=>sectionObserver.observe(el));
-const copy=document.querySelector('#copy-macro');copy.hidden=false;
-copy.addEventListener('click',async()=>{const text=document.querySelector('#macro-text').textContent;const status=document.querySelector('#copy-status');try{await navigator.clipboard.writeText(text);status.textContent='已複製巨集。';}catch{const selection=getSelection(),range=document.createRange();range.selectNodeContents(document.querySelector('#macro-text'));selection.removeAllRanges();selection.addRange(range);status.textContent='無法自動複製，已選取巨集，請使用系統的複製功能。';}});
-const load=document.querySelector('#load-video');load.hidden=false;
-load.addEventListener('click',()=>{const iframe=document.createElement('iframe');iframe.src='https://www.youtube-nocookie.com/embed/Sb6NfNCUWtM';iframe.title='みんとっと：風神階段原版影片';iframe.loading='lazy';iframe.referrerPolicy='strict-origin-when-cross-origin';iframe.allow='accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen';iframe.allowFullscreen=true;load.replaceWith(iframe);});
+const copy=document.querySelector('#copy-macro');if(copy){copy.hidden=false;
+copy.addEventListener('click',async()=>{const text=document.querySelector('#macro-text').textContent;const status=document.querySelector('#copy-status');try{await navigator.clipboard.writeText(text);status.textContent='已複製巨集。';}catch{const selection=getSelection(),range=document.createRange();range.selectNodeContents(document.querySelector('#macro-text'));selection.removeAllRanges();selection.addRange(range);status.textContent='無法自動複製，已選取巨集，請使用系統的複製功能。';}});}
+const load=document.querySelector('#load-video');if(load){load.hidden=false;
+load.addEventListener('click',()=>{const iframe=document.createElement('iframe');iframe.src='https://www.youtube-nocookie.com/embed/Sb6NfNCUWtM';iframe.title='みんとっと：風神階段原版影片';iframe.loading='lazy';iframe.referrerPolicy='strict-origin-when-cross-origin';iframe.allow='accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen';iframe.allowFullscreen=true;load.replaceWith(iframe);});}
 // An initial fragment must be reapplied after static content is refreshed.
 if(location.hash)document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();

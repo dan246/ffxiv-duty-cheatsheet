@@ -13,8 +13,8 @@ const bossCut=(a,b)=>[[0,...posAt(BOSS,a)],...BOSS.filter(q=>q[0]>a&&q[0]<b).map
 // D4 在 3:23.1～3:26.1 沒有取樣，直線內插會讓他停在自己第 3 圈地火裡；補一個繼續沿場邊往西南釘子跑的點。
 // ST 在 4:32.3～4:34.8 沒有取樣，直線內插會讓他在第 1 隻衝過來前就起跑、擦到衝鋒邊緣；其他人都是 4:34.8 才動，所以讓他原地等到第 1 隻衝完。
 const addPt=(p,pt)=>[...p.filter(q=>q[0]<pt[0]),pt,...p.filter(q=>q[0]>pt[0])];
-const F2={...RTI.f2,D4:addPt(RTI.f2.D4,[22.3,-10.5,8.5])},F4A={...RTI.f4,ST:addPt(RTI.f4.ST,[25.05,-17.2,-.9])};
-const IF={noPush:1,bossName:'火神',bossCol:'#b45309',bossAwakeCol:'#1e40af',bossAwakeRing:'#93c5fd',legend:'藍色火神＝本體（覺醒）',foot:'黃框：疊在同一點的人　灰色：回放這場倒地、沒有資料'};
+const F2={...RTI.f2,D4:addPt(RTI.f2.D4,[22.3,-10.5,8.5])},F4A={...RTI.f4,ST:addPt(RTI.f4.ST,[25.05,-17.2,-.9]),D2:RTI.f4.D1},F6={...RTI.f6,D2:RTI.f6.D1};
+const IF={noPush:1,bossName:'火神',bossCol:'#b45309',bossAwakeCol:'#1e40af',bossAwakeRing:'#93c5fd',legend:'藍色火神＝本體（覺醒）',foot:'黃框：疊在同一點的人'};
 const FIRE='255,151,76',SHARE='74,222,128';
 const flash=(t,label,ly=-150)=>({k:'circle',x:0,y:0,r:20,t0:t,hit:t,t1:t+.7,label,ly,ls:20});
 // 烈焰焚燒：火神正面 120 度、15 公尺的扇形，朝著接王的坦克。
@@ -27,8 +27,7 @@ const erupt=(rt,base,t0s,hits)=>t0s.flatMap((t0,i)=>['D3','D4'].map((w,j)=>{cons
 const dash=(x,y,dir,t0,hit,extra={})=>({k:'strip',x,y,dir,hw:9,t0,hit,t1:hit+.5,...extra});
 const runner=(n,x,y,t0,hit,o={})=>({n,p:[[0,x,y],[hit,x,y],[hit+.35,-x,-y]],t0,t1:hit+.5,col:'#b45309',r:20,fs:15,ring:'#fef08a',...o});
 const BLUE={col:'#1e40af',ring:'#93c5fd',glow:'#60a5fa'};
-// 回放這場 D2 在 4:09 之後倒地，沒有座標：畫成灰色停在最後的位置。
-const D2DOWN={n:'D2x',p:[-12.9,12.5],t0:0,t1:99,col:'#4b5563',ring:'#9ca3af',label:'D2',r:13,fs:11,tag:'D2 倒地（沒資料）'};
+// 回放這場 D2 在 4:09 之後倒地、沒有座標。照打法他這段沒有別的工作、跟著人群走，所以 4:09 之後 D2 直接用 D1（另一位近戰）的回放走位，兩人會疊在同一點。
 
 // 登場（2:32～3:03）：深紅旋風＋光輝炎柱、地獄之火炎、火神爆裂、烈焰焚燒 ×3。
 // 光輝炎柱會蓋滿全場，只留一個安全點（在衝鋒路線兩側的正點其中一邊）。每一根的位置回放沒有紀錄，所以不畫個別的圈：
@@ -71,7 +70,7 @@ const four=(base,real)=>({adds:DASH.map(([x,y,,,hit],i)=>runner('i'+(i+1),x,y,26
   ...(DASH[real][0]&&DASH[real][1]?[[-20,0,0],[0,-20,90]]:[[-14.2,-14.2,45],[-14.2,14.2,-45]]).map(([x,y,dir],j)=>({k:'strip',x,y,dir,hw:5,t0:DASH[real][4]-base+.4,hit:DASH[real][4]-base+2.14,t1:DASH[real][4]-base+2.9,col:'96,165,250',...(j?{}:{label:'十字火焰',ly:real===3?40:60,lx:real===3?0:90,ls:15})}))]});
 const F4=four(249,3);
 SCENES.f4={...IF,note:'藍火＝第 4 隻（正西）',title:'烈焰碎擊、四連深紅旋風',base:249,dur:34,boss:[[0,-9.1,7.9],[17.1,-9.1,7.9],[33.27,-9.1,7.9],[33.28,0,0],[33.7,0,-1.1],[34,0,-3.2]],bossGone:[[17.1,33.28]],awake:0,face:[[0,'MT']],actors:F4A,
- adds:[...F4.adds,D2DOWN],
+ adds:F4.adds,
  shapes:[...sear('H2',0,15.82,[2.95,8.99,15.01]),...sear('H1',3.94,33.9,[8.99,15.01,21.03,27.06,33.1]),
   {k:'circle',at:'D4',r:4,t0:8.23,hit:13.23,col:SHARE,label:'烈焰碎擊（分攤）',ly:-78,lx:90,ls:15},
   ...F4.shapes,
@@ -87,12 +86,11 @@ const F5=four(264,2);
 SCENES.f5={...IF,note:'示意：藍火＝第 3 隻（西南）',title:'四連深紅旋風（45 度）',base:264,dur:18,boss:[0,0],bossGone:[[0,99]],awake:0,
  actors:Object.fromEntries(Object.entries(F4A).map(([r,p])=>{const q=p.map(([t,x,y])=>[r2(t-15),x,y]).filter(a=>a[0]>=0&&a[0]<SPLIT-264);
   return [r,[[0,...posAt(p,15)],...q,[SPLIT-264,...posAt(p,SPLIT-249)],[ARR-264,...back45(posAt(p,30.5))],[18,...back45(posAt(p,30.5))]]];})),
- adds:[...F5.adds,D2DOWN],
+ adds:F5.adds,
  shapes:[...sear('H1',0,18,[6.03,12.06]),...F5.shapes,
   {k:'text',at:[2,-7],text:'① 先站第 4 隻正前方',size:16,t0:5,t1:10.6},
   {k:'text',at:[3,-9],text:'② 順時針只跑 45 度 → 西北',size:16,t0:10.7,t1:18}]};
 
 // 收尾（4:42～5:00）：火神回到場中，MT 拉到正北場邊接烈焰焚燒 ×3。回放這場在第三輪地火前就打死了，所以沒有第三輪地火的圖。
-SCENES.f6={...IF,title:'收尾',base:282,dur:18.7,boss:bossCut(282,300.7),bossGone:[[0,.28]],awake:0,face:[[0,'MT']],actors:RTI.f6,
- adds:[D2DOWN],
+SCENES.f6={...IF,title:'收尾',base:282,dur:18.7,boss:bossCut(282,300.7),bossGone:[[0,.28]],awake:0,face:[[0,'MT']],actors:F6,
  shapes:[...sear('H1',0,.9,[.1],0),...incin([4.25,7.37,11.47],'MT')]};

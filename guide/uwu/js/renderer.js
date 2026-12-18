@@ -43,10 +43,10 @@ function actorLayout(sc,t){
  }
  return nodes;
 }
-// 回放裡疊在同一點的人照實疊著畫；旁邊用一個框列出「誰疊在這裡」（含低氣壓層數）。前後 0.35 秒都貼著才算疊，擦身而過不算。
-function stackGroups(sc,t,nodes,r){const lim=r*1.5/S,near=(a,b,tt)=>{const p=tr(sc.actors[a],tt),q=tr(sc.actors[b],tt);return Math.hypot(p[0]-q[0],p[1]-q[1])<lim;};
+// 回放裡疊在同一點的人照實疊著畫；旁邊用一個框列出「誰疊在這裡」（含低氣壓層數）。現在貼著、且前或後 0.2 秒也貼著才算疊。
+function stackGroups(sc,t,nodes,r){const lim=r*1.3/S,near=(a,b,tt)=>{const p=tr(sc.actors[a],tt),q=tr(sc.actors[b],tt);return Math.hypot(p[0]-q[0],p[1]-q[1])<lim;};
  const par=nodes.map((_,i)=>i),f=i=>par[i]===i?i:(par[i]=f(par[i]));
- for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++){const a=nodes[i].n,b=nodes[j].n;if(near(a,b,t)&&near(a,b,t-.35)&&near(a,b,t+.35))par[f(i)]=f(j);}
+ for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++){const a=nodes[i].n,b=nodes[j].n;if(near(a,b,t)&&(near(a,b,t-.2)||near(a,b,t+.2)))par[f(i)]=f(j);}
  const gs={};nodes.forEach((n,i)=>(gs[f(i)]??=[]).push(n));return Object.values(gs).filter(a=>a.length>1);}
 function stackHint(sc,t,nodes,groups,r,sel){const ORD=['MT','ST','H1','H2','D1','D2','D3','D4'],fs=r>=20?17:r>=16?14:12,ch=fs+8,gap=4,placed=[];
  const boss=sc.boss&&(sc.bossT1==null||t<=sc.bossT1)?P(...tr(sc.boss,t)):null;
@@ -91,8 +91,8 @@ function arenaLabel(sc,t,label,x,y,size,col){
  txt(label,x,y,size,col,'center',true,'#101923');
 }
 function captionLines(text,size,max){g.font='bold '+size+'px '+FONT;const lines=[];let line='';for(const c of text){if(g.measureText(line+c).width>max&&line){lines.push(line);line=c;}else line+=c;}lines.push(line);return lines;}
-function shape(sc,s,t){ if(t<s.t0||t>(s.t1??s.hit+.6))return; const hitting=s.hit!=null&&t>=s.hit; const base=(s.label==='超越界限')?'222,172,245':'255,151,76'; const [x,y]=pos(sc,s.at||[s.x||0,s.y||0],s.lock!=null?Math.min(t,s.lock):t); const [px,py]=P(x,y);
-  g.save(); g.fillStyle=`rgba(${hitting?'237,83,51':base},${hitting?.70:.16})`; g.strokeStyle=hitting?'#ffb08b':`rgba(${base},.9)`; g.lineWidth=hitting?3:1.5;g.setLineDash(hitting?[]:[7,5]);
+function shape(sc,s,t){ if(t<s.t0||t>(s.t1??s.hit+.6))return; const hitting=s.hit!=null&&t>=s.hit; const base=s.col||((s.label==='超越界限')?'222,172,245':'255,151,76'); const [x,y]=pos(sc,s.at||[s.x||0,s.y||0],s.lock!=null?Math.min(t,s.lock):t); const [px,py]=P(x,y);
+  g.save(); g.fillStyle=`rgba(${hitting?(s.col||'237,83,51'):base},${hitting?.70:.16})`; g.strokeStyle=hitting?'#ffb08b':`rgba(${base},.9)`; g.lineWidth=hitting?3:1.5;g.setLineDash(hitting?[]:[7,5]);
   if(s.k==='circle'){g.beginPath();g.arc(px,py,s.r*S,0,7);g.fill();g.stroke();}
   else if(s.k==='donut'){g.save();g.beginPath();g.arc(CX,CY,20*S,0,7);g.clip();g.beginPath();g.arc(px,py,s.r2*S,0,Math.PI*2);g.moveTo(px+s.r1*S,py);g.arc(px,py,s.r1*S,0,Math.PI*2,true);g.fill('evenodd');g.beginPath();g.arc(px,py,s.r1*S,0,Math.PI*2);g.stroke();g.restore();}
   else if(s.k==='cone'){let d=s.dir; if(s.to){const [tx,ty]=pos(sc,s.to,s.lock!=null?Math.min(t,s.lock):t);d=Math.atan2(ty-y,tx-x)*180/Math.PI;} const a=d*Math.PI/180,h=s.w*Math.PI/360;g.beginPath();g.moveTo(px,py);g.arc(px,py,s.r*S,a-h,a+h);g.closePath();g.save();g.beginPath();g.arc(CX,CY,20*S,0,7);g.clip();g.beginPath();g.moveTo(px,py);g.arc(px,py,s.r*S,a-h,a+h);g.closePath();g.fill();g.stroke();g.restore();}
@@ -104,7 +104,7 @@ function draw(sc,t,arrows){ g.save();g.translate(0,-98);arena();
   for(const s of sc.shapes||[]) if(s.k==='tether'&&t>=s.t0&&t<=s.t1){const [a,b]=[pos(sc,s.a,t),pos(sc,s.b,t)],[x1,y1]=P(...a),[x2,y2]=P(...b);g.strokeStyle=s.col||'#4ade80';g.lineWidth=3;g.setLineDash([7,5]);g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();g.setLineDash([]);}
   for(const a of sc.adds||[]) if(t>=a.t0&&t<=a.t1){const [x,y]=tr(a.p,t),[px,py]=P(x,y);token(px,py,a.r||9,a.col,a.label||'',a.fs||11,a.ring);if(a.tag)txt(a.tag,px,py-(a.r||9)-9,12,'#e2e8f0','center',true,'#0b1220');}
   if(sc.boss&&(sc.bossT1==null||t<=sc.bossT1)){const [x,y]=tr(sc.boss,t),[px,py]=P(x,y);let f=sc.face?step(sc.face,t):-90; if(typeof f==='string'){const [tx,ty]=ent(sc,f,t);f=Math.atan2(ty-y,tx-x)*180/Math.PI;} const a=f*Math.PI/180;
-    g.beginPath();g.moveTo(px,py);g.arc(px,py,38,a-.5,a+.5);g.closePath();g.fillStyle='rgba(250,204,21,.85)';g.fill();token(px,py,27,sc.awake&&t>=sc.awake?'#7c3aed':'#0f766e','風神',14,'#fef08a');}
+    g.beginPath();g.moveTo(px,py);g.arc(px,py,38,a-.5,a+.5);g.closePath();g.fillStyle='rgba(250,204,21,.85)';g.fill();token(px,py,27,sc.awake!=null&&t>=sc.awake?'#7c3aed':'#0f766e','風神',14,'#fef08a');}
   const names=Object.keys(sc.actors);
   if(arrows){for(const n of names){const [x0,y0]=tr(sc.actors[n],t-arrows),[x1,y1]=tr(sc.actors[n],t);if(Math.hypot(x1-x0,y1-y0)>2){const [a,b]=P(x0,y0),[c,d]=P(x1,y1);g.globalAlpha=.9;arrow(a,b,c,d,'#fff',3);g.globalAlpha=1;}}}
   for(const s of sc.shapes||[]){ if(s.k==='mark'&&t>=s.t0&&t<=s.t1){const [x,y]=pos(sc,s.on,t),[px,py]=P(x,y);g.fillStyle=s.col||'#4ade80';g.beginPath();g.moveTo(px,py-17);g.lineTo(px-8,py-31);g.lineTo(px+8,py-31);g.fill();g.strokeStyle='#fff';g.lineWidth=1.5;g.stroke();}
